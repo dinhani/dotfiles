@@ -18,6 +18,8 @@ Set-Alias mvascii     Rename-ItemAscii      # Renames files to lowercase ASCII.
 
 Set-Alias media       Get-MediaInfo         # Lists video, audio and subtitle info.
 
+Set-Alias monitor     Set-Monitor          # Turns the left, right or top monitor on or off.
+
 # Lists the aliases in this file, grouped by the script that defines their command.
 function Show-Alias {
     $aliases = Select-String -LiteralPath (Join-Path $PSScriptRoot 'aliases.ps1') -Pattern '^Set-Alias\s+(\S+)\s+(\S+)\s*(?:#\s*(.*))?' |

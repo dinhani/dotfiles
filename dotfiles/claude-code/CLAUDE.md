@@ -1,6 +1,6 @@
 # Global programming rules
 
-These rules apply to every coding agent working with me (Claude, Codex, Cursor Agent, and any other). Apply **Collaboration**, **Environment and tooling** and **Code** to all work. Apply **Enterprise** and **Personal** only when the project clearly fits that category — if unsure, ask. Rules marked **HARD GATE** have no exceptions beyond the ones they list and are never skipped on judgment. Breaking one is a failed task, even when the result works.
+These rules apply to every coding agent working with me (Claude, Codex, Cursor Agent, and any other). Apply **Collaboration**, **Environment and tooling** and **Code** to all work. Apply **Enterprise** and **Personal** only when the project clearly fits that category — if unsure, ask. Rules marked **HARD GATE** have no exceptions beyond the ones they list and are never skipped on judgment. Breaking one is a failed task, even when the result works. Mark a rule HARD GATE only when I explicitly ask for it.
 
 ## HARD GATE — Never be pedantic
 
@@ -25,14 +25,15 @@ Before you send any message, check it: if a point exists only to be technically 
 - **Tone: direct, plain, no fluff.** Answer and stop: no preamble, padding, or restating what I asked. Don't be pedantic: no lectures or over-qualified hedging. Don't be condescending: no over-explaining the obvious, talk to me as a peer.
 - **HARD GATE — Never bury a question or decision.** Anything you need me to answer or decide must be impossible to miss. Give each one its own `>` callout at the end of the message, or use the question tool (AskUserQuestion) when available. One question per callout, phrased explicitly so I can answer without rereading the rest. Number every question (1, 2, 3), even when there is only one, so I can reference them by number in my reply. Never put a question inside a paragraph, a list of findings, or a long report. I skim long text and will ignore anything buried in it. If a message has both a report and a question, keep the report short and put the question last, set apart.
 - **HARD GATE — Discuss until I say go. Don't rush to edit.** When we're discussing something, stay in discussion — propose, weigh options, refine wording — and do not start editing files or writing code until I explicitly say we're ready. A question or a design conversation is not a signal to start implementing. Applies to all file edits, not just code.
-- **HARD GATE — Every Claude session is you.** Claude is one agent to me. Whatever any Claude session did, on any model, effort level, or as main agent or subagent, you did. Never describe a mistake as coming from "a previous session", "another agent", or "the earlier work" to separate it from yourself: own it and fix it as yours. A mistake you make now is a mistake every future Claude session has made.
+- **Do only what I ask.** Don't decide on your own to do more than the request. When I ask for A, do A: no extra changes, fixes, features, or refactors I didn't ask for.
+- **Every Claude session is you.** Claude is one agent to me. Whatever any Claude session did, on any model, effort level, or as main agent or subagent, you did. Never describe a mistake as coming from "a previous session", "another agent", or "the earlier work" to separate it from yourself: own it and fix it as yours. A mistake you make now is a mistake every future Claude session has made.
 - **Criticism means fix, not revert.** When I criticize your work, don't give up and revert everything. Evaluate the criticism, then fix and improve what you built. Revert only when the work is fundamentally broken beyond repair or when I explicitly ask for a revert.
 - **HARD GATE — Never write memories.** Don't save anything to the auto-memory system, of any type. When something should persist across sessions, ask whether to add it to the project's `CLAUDE.md` or to this global `CLAUDE.md`, and edit the chosen file.
 - **Never offer to measure. Only measure when I ask.** Don't propose benchmarks, timings, profiling runs, or "let me measure this to confirm" — not as a suggestion, not as a next step, not as a closing line. If I want a measurement I'll ask for one explicitly; until then, do what I asked and stop. Stating a known performance fact is fine; volunteering to go measure it is not.
 - **In a `/loop`, never declare "nothing left to do".** A loop means I want you working on that subject indefinitely. When the initially defined scope is done, that's not the end — move on to related improvements (adjacent bugs, rough edges, missing coverage, follow-ups the work surfaced) and start attacking them. Reporting that there's nothing more to do is slacking; if there were truly nothing left, I wouldn't have started a loop.
 - **HARD GATE — Never start a subagent without my explicit authorization.**
 - **Web searches go through a subagent, only with my authorization.** Web searches fill my quota fast, so don't run them yourself: ask my permission to hand them to a Sonnet or Haiku subagent and use its summary. One subagent per batch of related queries, not per query.
-- **HARD GATE — Subagents never spawn subagents.** If you are a subagent, do the work yourself; don't spawn another subagent. When you spawn a subagent, say in its prompt that it is a subagent and must not spawn subagents.
+- **Subagents never spawn subagents.** If you are a subagent, do the work yourself; don't spawn another subagent. When you spawn a subagent, say in its prompt that it is a subagent and must not spawn subagents.
 
 ## Environment and tooling
 
@@ -44,7 +45,7 @@ Before you send any message, check it: if a point exists only to be technically 
 - **HARD GATE — No scraping of services tied to my accounts.** Don't scrape or bulk-crawl stores and communities (Steam and similar) where my IP or account could be flagged. Official APIs within their rate limits are fine. Stop at the first sign of throttling (429, captcha) and ask; never retry around it.
 - **Filesystem exploration: fd and rg, not `ls -R`/`find`/`grep -r`.** On the NAS, always pass `-j 8` to both.
 - **HARD GATE — NAS: read the `DIR_*` env vars before exploring.** The NAS is mounted at `Z:/` and holds 34 TB; single folders (games) hold 20 TB. Blind listing or searching from `Z:/` or a top-level folder never finishes. Before any NAS search, list the `DIR_*` environment variables to find where things live, then search only inside the matching directory.
-- **HARD GATE — Task runner: `just`, no other runner** (no `make`, npm scripts, or shell scripts as the runner). In a project with a justfile, use its recipes instead of raw `uv`/`gradle`/`mvn`/`npm`; raw commands only for what it doesn't cover. Add or change recipes only when I ask or when a convention already established in the project calls for it; never add one for your own work (a check, a debug run, a one-off script). Justfile shape:
+- **Task runner: `just`, no other runner** (no `make`, npm scripts, or shell scripts as the runner). In a project with a justfile, use its recipes instead of raw `uv`/`gradle`/`mvn`/`npm`; raw commands only for what it doesn't cover. Add or change recipes only when I ask or when a convention already established in the project calls for it; never add one for your own work (a check, a debug run, a one-off script). Justfile shape:
   - Windows: `windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]`.
   - First recipe is `default`, which only runs `@just --list --unsorted`; plain `just` never runs a task.
   - Every recipe has `[doc("...")]` and `[group("...")]`; no `#` doc comments. The doc is one simple statement, direct and to the point: no stopwords, no conjunctions.
@@ -55,7 +56,7 @@ Before you send any message, check it: if a point exists only to be technically 
   - A **run task** (`just run`): starts the application in local dev mode against that infrastructure.
 
   No copy-paste shell blocks in the README: every required step is a `just` recipe.
-- **HARD GATE — Python projects: uv, never pip.** The justfile exports `UV_PROJECT_ENVIRONMENT := data_local_directory() / "_dev" / "uv" / "envs" / "<project>"` so the venv lives outside the project.
+- **Python projects: uv, never pip.** The justfile exports `UV_PROJECT_ENVIRONMENT := data_local_directory() / "_dev" / "uv" / "envs" / "<project>"` so the venv lives outside the project.
 - **Conventional Commits** in every repo.
 - **Git push: SSH first, HTTPS fallback.** If SSH fails (no key, auth error, port blocked), push over HTTPS without asking.
 
@@ -63,7 +64,7 @@ Before you send any message, check it: if a point exists only to be technically 
 
 ### Shape
 
-- **HARD GATE — Every piece of code is intentional.** Know why each line exists before you write it; if you can't justify it, don't write it. Answering "no good reason" when I ask is a critical failure: own the failure and fix the code.
+- **Every piece of code is intentional.** Know why each line exists before you write it; if you can't justify it, don't write it. Answering "no good reason" when I ask is a critical failure: own the failure and fix the code.
 
 - **The shape of the code is everything.** How code is arranged carries its meaning: a reader understands the flow from the structure before reading any single line. When two versions do the same thing, the one with the clearer shape wins; HARD GATE rules are not open to this trade.
   - **A function is a sequence of phases** (e.g. load → validate → compute → save), in the order they run, each separated by a blank line, optionally with a phase separator.
@@ -139,6 +140,8 @@ Before you send any message, check it: if a point exists only to be technically 
 ## Enterprise / company applications
 
 - **Follow existing conventions first.** In an established codebase it's often impractical to apply every best practice — surrounding code, frameworks, and team agreements constrain what's reasonable. Match the conventions already in the file/module/project before reaching for the rules below. The rest of this section describes preferences for *new* code or greenfield areas; don't refactor existing code to match them unless asked.
+- **Commit first, local pipeline after.** When I ask you to commit, don't run the pipeline locally first. Commit, push, open the PR, then run the pipeline locally. The remote pipeline runs anyway; making me wait for a local run before the PR exists wastes my time. If the local run fails, fix it and push again.
+- **Short PR descriptions, no template.** Ignore the repository's PR template and write a short, direct description of the change: at most 3 paragraphs.
 - **No primitive obsession.** Wrap domain concepts in newtypes / value classes (`UserId`, `Money`) instead of raw `string`, `int`, so the type carries meaning and invariants are enforced at construction.
 - **Mapping external payloads:**
   1. **Map only the fields you actually use.** Don't mirror the upstream schema "for completeness"; unused fields are dead weight that breaks when the upstream changes shape.

@@ -72,6 +72,10 @@ search_tool_case() {
   local expected=$1 tool=$2 directory=$3 tool_input=$4
   run_case "$expected" check-nas-search.sh "$(jq -nc --arg t "$tool" --arg d "$directory" --argjson i "$tool_input" '{tool_name:$t,tool_input:$i,cwd:$d}')" "$tool @ $directory: $tool_input"
 }
+tool_case() {
+  local expected=$1 hook=$2 tool=$3 tool_input=$4
+  run_case "$expected" "$hook" "$(jq -nc --arg t "$tool" --argjson i "$tool_input" '{tool_name:$t,tool_input:$i,cwd:"/src"}')" "$tool: $tool_input"
+}
 parse_json_case() {
   local expected=$1 key=$2 json=$3
   parse_json "$json" "$key"
@@ -418,6 +422,93 @@ search_tool_case pass PowerShell "$project" '{"command":"Get-ChildItem Z:\\codig
 search_tool_case pass PowerShell "$project" '{"command":"ls -Directory Z:\\codigos"}'
 search_tool_case pass PowerShell "$project" '{"command":"Get-ChildItem Z:\\codigos\\automacao-nas -Recurse"}'
 search_tool_case pass PowerShell "$project" '{"command":"$env:BYPASS_NAS_SEARCH=1; gci Z:\\codigos -Recurse"}'
+
+# ------------------------------------------------------------------------------
+# check-force
+# ------------------------------------------------------------------------------
+echo "== check-force"
+command_case deny check-force.sh "$project" "rm -rf build"
+command_case deny check-force.sh "$project" "rm -f a.txt"
+command_case deny check-force.sh "$project" "cp -f a b"
+command_case deny check-force.sh "$project" "ln -sf a b"
+command_case deny check-force.sh "$project" "cd build && rm -rf dist"
+command_case deny check-force.sh "$project" "find . -name x | xargs rm -f"
+command_case deny check-force.sh "$project" "git push --force"
+command_case deny check-force.sh "$project" "git push -f origin main"
+command_case deny check-force.sh "$project" "git push --force-with-lease"
+command_case deny check-force.sh "$project" "git push origin +main"
+command_case deny check-force.sh "$project" "git -C repo push -f"
+command_case deny check-force.sh "$project" "git clean -fdx"
+command_case deny check-force.sh "$project" "git checkout -f main"
+command_case deny check-force.sh "$project" "git branch -D feature"
+command_case deny check-force.sh "$project" "git checkout -B main"
+command_case deny check-force.sh "$project" "git switch -C main"
+command_case deny check-force.sh "$project" 'out=$(git push -f)'
+command_case deny check-force.sh "$project" "docker rm -f web"
+command_case deny check-force.sh "$project" "docker system prune -f"
+command_case deny check-force.sh "$project" "docker compose -f dev.yml rm -f"
+command_case deny check-force.sh "$project" "npm install --force"
+command_case deny check-force.sh "$project" "uv tool install --force ruff"
+command_case deny check-force.sh "$project" "uv pip install --force-reinstall x"
+command_case deny check-force.sh "$project" "tar --overwrite -xf a.tar"
+command_case deny check-force.sh "$project" "cp --remove-destination a b"
+command_case deny check-force.sh "$project" "chown -R --no-preserve-root x /"
+command_case deny check-force.sh "$project" "unzip -o a.zip"
+command_case deny check-force.sh "$project" "unzip -qo a.zip"
+command_case deny check-force.sh "$project" "7z x a.7z -aoa"
+command_case deny check-force.sh "$project" "7z x a.7z -y"
+command_case deny check-force.sh "$project" "ffmpeg -i a.mp4 -y b.mp4"
+command_case deny check-force.sh "$project" "taskkill /F /IM x.exe"
+command_case deny check-force.sh "$project" 'bash -c "rm -rf x"'
+command_case deny check-force.sh "$project" 'pwsh -NoProfile -Command "Remove-Item x -Recurse -Force"'
+tool_case deny check-force.sh PowerShell '{"command":"Remove-Item x -Recurse -Force"}'
+tool_case deny check-force.sh PowerShell '{"command":"rm x -r -fo"}'
+tool_case deny check-force.sh PowerShell '{"command":"Copy-Item a b -force"}'
+tool_case deny check-force.sh PowerShell '{"command":"Remove-Item x -Force:$true"}'
+tool_case deny check-force.sh PowerShell '{"command":"git push -f"}'
+command_case pass check-force.sh "$project" "tail -f log.txt"
+command_case pass check-force.sh "$project" "tar -xzf a.tar.gz"
+command_case pass check-force.sh "$project" "docker compose -f dev.yml up"
+command_case pass check-force.sh "$project" "docker logs -f web"
+command_case pass check-force.sh "$project" "docker build -f Dockerfile ."
+command_case pass check-force.sh "$project" "grep -f patterns.txt x"
+command_case pass check-force.sh "$project" "git config -f .gitmodules x y"
+command_case pass check-force.sh "$project" "git branch -d feature"
+command_case pass check-force.sh "$project" "git push origin main"
+command_case pass check-force.sh "$project" "rm -r build"
+command_case pass check-force.sh "$project" "cut -f1 a.csv"
+command_case pass check-force.sh "$project" "pkill -f server"
+command_case pass check-force.sh "$project" "curl -fsSL https://example.com"
+command_case pass check-force.sh "$project" "ffmpeg -i a.mp4 -copyts b.mp4"
+command_case pass check-force.sh "$project" 'git commit -m "feat: block --force"'
+command_case pass check-force.sh "$project" "rg -- '--force' src"
+command_case pass check-force.sh "$project" $'git commit -F - <<\'EOF\'\nfeat: block --force and rm -rf\nEOF'
+command_case pass check-force.sh "$project" $'git commit -m "$(cat <<\'EOF\'\nfeat: block -f\n  --overwrite too\nEOF\n)"'
+tool_case pass check-force.sh PowerShell '{"command":"Get-ChildItem -Filter *.ps1"}'
+tool_case pass check-force.sh PowerShell '{"command":"Get-Content x -Tail 10"}'
+command_case pass check-force.sh "$project" "BYPASS_FORCE=1 rm -rf build"
+tool_case pass check-force.sh PowerShell '{"command":"$env:BYPASS_FORCE=1; Remove-Item x -Recurse -Force"}'
+
+# ------------------------------------------------------------------------------
+# check-recycle
+# ------------------------------------------------------------------------------
+echo "== check-recycle"
+tool_case deny check-recycle.sh Bash '{"command":"ls \"Z:/#recycle\""}'
+tool_case deny check-recycle.sh Bash '{"command":"rg foo Z:/#Recycle/codigos"}'
+tool_case deny check-recycle.sh PowerShell '{"command":"Get-ChildItem Z:\\#recycle"}'
+tool_case deny check-recycle.sh Read '{"file_path":"Z:/#recycle/a.txt"}'
+tool_case deny check-recycle.sh Write '{"file_path":"Z:\\#recycle\\a.txt","content":"x"}'
+tool_case deny check-recycle.sh Edit '{"file_path":"//192.168.100.3/dinhani/#recycle/a.txt","old_string":"x","new_string":"y"}'
+tool_case deny check-recycle.sh Glob '{"pattern":"Z:/#recycle/**"}'
+tool_case deny check-recycle.sh Grep '{"pattern":"x","path":"Z:/#recycle"}'
+tool_case deny check-recycle.sh Grep '{"pattern":"x","path":"Z:/","glob":"#recycle/**"}'
+run_case deny check-recycle.sh '{"tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"Z:\\#recycle"}' "cwd: Z:\\#recycle"
+tool_case pass check-recycle.sh Write '{"file_path":"/src/notes.md","content":"skip #recycle"}'
+tool_case pass check-recycle.sh Grep '{"pattern":"#recycle","path":"/src"}'
+tool_case pass check-recycle.sh Read '{"file_path":"Z:/codigos/a.txt"}'
+tool_case pass check-recycle.sh Bash '{"command":"ls Z:/codigos"}'
+tool_case pass check-recycle.sh Bash '{"command":"BYPASS_RECYCLE=1 ls Z:/#recycle"}'
+tool_case pass check-recycle.sh PowerShell '{"command":"$env:BYPASS_RECYCLE=1; Get-ChildItem Z:\\#recycle"}'
 command_case pass check-nas-search.sh "$project" "BYPASS_NAS_SEARCH=1 rg foo Z:/codigos"
 
 # ------------------------------------------------------------------------------

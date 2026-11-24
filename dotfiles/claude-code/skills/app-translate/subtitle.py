@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 # ------------------------------------------------------------------------------
 # Constants
 # ------------------------------------------------------------------------------
+ENTRY_HEADER = re.compile(r"^(\d+)\n(\d+:\d\d:\d\d[,.]\d+ --> .+)$", flags=re.MULTILINE)
 TAG = re.compile(r"<[^>]+>|\{\\[^}]+\}")
 LYRIC_MARK = re.compile("[♪♫]")
 EUROPEAN_PORTUGUESE = re.compile(
@@ -113,7 +114,8 @@ def merge(english_path: Path, output_path: Path, part_paths: list[Path], allowed
 
     lines_by_number: dict[int, tuple[str, ...]] = {}
     for path in part_paths:
-        for block in split_blocks(path.read_text(encoding="utf-8-sig")):
+        for part in re.split(r"\n\s*\n", path.read_text(encoding="utf-8-sig").replace("\r", "").strip()):
+            block = part.split("\n")
             number = int(block[0])
             if number in lines_by_number:
                 sys.exit(f"{path}: entry {number} is duplicated")
@@ -175,9 +177,13 @@ class Subtitle:
 
     @staticmethod
     def from_file(path: Path) -> Subtitle:
+        text = path.read_text(encoding="utf-8-sig").replace("\r", "")
+        headers = list(ENTRY_HEADER.finditer(text))
+
         entries: dict[int, Entry] = {}
-        for block in split_blocks(path.read_text(encoding="utf-8-sig")):
-            entry = Entry(number=int(block[0]), timestamp=block[1], lines=tuple(block[2:]))
+        for header, next_header in zip(headers, [*headers[1:], None]):
+            body = text[header.end() : next_header.start() if next_header is not None else len(text)]
+            entry = Entry(number=int(header[1]), timestamp=header[2], lines=tuple(line for line in body.split("\n") if line.strip()))
             entries[entry.number] = entry
         return Subtitle(entries=entries)
 
@@ -311,11 +317,6 @@ class Entry:
     number: int
     timestamp: str
     lines: tuple[str, ...]
-
-
-def split_blocks(text: str) -> list[list[str]]:
-    normalized = text.replace("\r", "").strip()
-    return [block.split("\n") for block in re.split(r"\n\s*\n", normalized) if block.strip()]
 
 # ------------------------------------------------------------------------------
 # Execution
