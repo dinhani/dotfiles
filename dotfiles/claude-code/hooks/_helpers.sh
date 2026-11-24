@@ -17,8 +17,10 @@
 #   Cursor runs the same hooks, but some of its answers differ.
 # - parse_command splits on && || ; | $( ( ) and backticks, so commands inside $(...) and
 #   subshells are found, and removes leading VAR=value assignments and the wrappers sudo,
-#   exec, time, env, command, nohup and xargs (with its options), so the first word is the
-#   program that runs. It ignores quotes, so a separator inside quotes also splits. It returns
+#   exec, time, env, command, nohup, xargs, timeout, nice and stdbuf (with their options and
+#   the timeout duration), so the first word is the program that runs. The rest of the
+#   command is the last capture group, so adding a wrapper with groups does not shift it.
+#   It ignores quotes, so a separator inside quotes also splits. It returns
 #   one command per line, without trailing spaces or empty lines, because bash 3.2 has no
 #   way to return an array.
 # - deny_hook is the PreToolUse deny answer. block_hook is the PostToolUse block answer:
@@ -53,7 +55,7 @@ parse_agent() {
 
 parse_command() {
   local segments=$1 segment commands=""
-  local prefix='^[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|sudo|exec|time|env|command|nohup|xargs([[:space:]]+-[^[:space:]]+)*)[[:space:]]+)*(.*)$'
+  local prefix='^[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|sudo|exec|time|env|command|nohup|xargs([[:space:]]+-[^[:space:]]+)*|timeout([[:space:]]+(-[ks][[:space:]]*[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+[0-9.]+[smhd]?|nice([[:space:]]+(-n[[:space:]]*[^[:space:]]+|-[^[:space:]]+))*|stdbuf([[:space:]]+(-[ioe][[:space:]]*[^[:space:]]+|-[^[:space:]]+))*)[[:space:]]+)*(.*)$'
   segments=${segments//&&/$'\n'}
   segments=${segments//||/$'\n'}
   segments=${segments//;/$'\n'}
@@ -63,7 +65,7 @@ parse_command() {
   segments=${segments//)/$'\n'}
   segments=${segments//\`/$'\n'}
   while IFS= read -r segment; do
-    [[ $segment =~ $prefix ]] && segment=${BASH_REMATCH[4]}
+    [[ $segment =~ $prefix ]] && segment=${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}
     segment=${segment%"${segment##*[![:space:]]}"}
     [ -n "$segment" ] && commands+=$segment$'\n'
   done <<<"$segments"

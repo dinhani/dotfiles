@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# PreToolUse hook on Bash. Blocks uv commands that do not set UV_PROJECT_ENVIRONMENT
-# explicitly in the command.
+# PreToolUse hook on Bash. Blocks every uv command that does not start with BYPASS_UV_ENV=1.
 #
 # Decisions:
-# - Without UV_PROJECT_ENVIRONMENT, uv creates the project venv as .venv inside the project.
-#   The venv must live outside the project, at the path the project's justfile exports.
-# - Every uv command is checked, in any folder and with any subcommand. The variable counts
-#   as set only when the command text assigns it a non-empty value: a VAR=value prefix,
-#   `env VAR=value` or `export VAR=value`. The environment of the hook process is not
-#   checked: it is the environment of Claude Code, not of the shell that runs the command.
-# - A uv command is uv (with any path, with or without .exe) as the first word of a command
-#   from parse_command in _helpers.sh. uvx is a different program and is not checked.
-# - The assignment is searched in the whole command text, not per command: parse_command
-#   removes VAR=value prefixes.
+# - uv run outside a just recipe creates the project venv as .venv inside the project. The
+#   venv must live outside the project, at the path the project's justfile exports in
+#   UV_PROJECT_ENVIRONMENT. Just recipes run uv inside just, so this hook does not see them.
+# - Every uv command is blocked, in any folder and with any subcommand, also when the
+#   command sets UV_PROJECT_ENVIRONMENT. The only way through is the bypass prefix.
+# - A uv command is the word uv (with any path, with or without .exe) anywhere in the
+#   command text, not only as the first word of a command. Wrappers (timeout, nice,
+#   bash -c, python -m uv) do not hide it. uvx, uv.lock and paths like .../uv/envs/... are
+#   not uv commands.
 # - The deny message includes the value from `just --evaluate UV_PROJECT_ENVIRONMENT` when
 #   the project's justfile defines it. just only runs when the hook blocks.
 # - Speed: starting a process costs 30-50 ms on Windows, so the hook exits before any
@@ -41,29 +39,14 @@ case "$command" in
 esac
 
 # Find uv command
-parse_command "$command"
-commands=$REPLY
-violation=""
-while IFS= read -r segment; do
-  program=${segment%%[[:space:]]*}
-  program=${program##*[/\\]}
-  program=${program%.exe}
-  if [ "$program" = uv ]; then
-    violation=$segment
-    break
-  fi
-done <<<"$commands"
-[ -n "$violation" ] || exit 0
-
-# Check explicit assignment
-assignment="(^|[^A-Za-z0-9_])UV_PROJECT_ENVIRONMENT=([^[:space:]\"';&|]|\"[^\"]|'[^'])"
-[[ $command =~ $assignment ]] && exit 0
+uv_word='(^|[^A-Za-z0-9_.-])uv(\.exe)?([^A-Za-z0-9_./\\:-]|$)'
+[[ $command =~ $uv_word ]] || exit 0
 
 # Deny
 cd "${directory:-.}" 2>/dev/null || true
 environment=$(just --evaluate UV_PROJECT_ENVIRONMENT 2>/dev/null) || environment=""
 environment=${environment//$'\r'/}
 if [ -n "$environment" ]; then
-  deny_hook "'$violation' runs without UV_PROJECT_ENVIRONMENT, so uv would create .venv inside the project. Prefix the command with UV_PROJECT_ENVIRONMENT='$environment' (the value the justfile exports), or run the matching just recipe. To run it as is, prefix the command with 'BYPASS_UV_ENV=1 '."
+  deny_hook "uv commands are blocked: run outside a just recipe, uv creates .venv inside the project. Run the matching just recipe. To run uv directly, prefix the command with 'BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT=$environment '."
 fi
-deny_hook "'$violation' runs without UV_PROJECT_ENVIRONMENT, so uv would create .venv inside the project. Prefix the command with UV_PROJECT_ENVIRONMENT=<local data folder>/_dev/uv/envs/<project> (on Windows: \$LOCALAPPDATA/_dev/uv/envs/<project>). To run it as is, prefix the command with 'BYPASS_UV_ENV=1 '."
+deny_hook "uv commands are blocked: run outside a just recipe, uv creates .venv inside the project. Run the matching just recipe. To run uv directly, prefix the command with 'BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT=<local data folder>/_dev/uv/envs/<project> ' (on Windows: \$LOCALAPPDATA/_dev/uv/envs/<project>)."
