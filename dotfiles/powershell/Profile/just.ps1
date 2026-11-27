@@ -79,7 +79,9 @@ Register-ArgumentCompleter -Native -CommandName just -ScriptBlock {
             " $text"
         })
         $tooltip = "$($recipe.doc) $($aliases ? "[alias: $($aliases -join ', ')]" : '')".Trim()
-        [System.Management.Automation.CompletionResult]::new($name, "$name$parameters", 'ParameterValue', ($tooltip ? $tooltip : $name))
+        $aliasShortest = $aliases | Sort-Object Length | Select-Object -First 1
+        $completion = $aliasShortest ? $name.Substring(0, $name.Length - $recipe.name.Length) + $aliasShortest : $name
+        [System.Management.Automation.CompletionResult]::new($completion, "$name$parameters", 'ParameterValue', ($tooltip ? $tooltip : $name))
     }
 }
 
@@ -110,29 +112,27 @@ Set-PSReadLineKeyHandler -Key Tab -BriefDescription JustFzfComplete -ScriptBlock
     }
 
     # pick
-    $scope = @($line.Substring(0, $wordStart) -replace '^.*\bjust\s+', '' -split '\s+' | Where-Object { $_ -and -not $_.StartsWith('-') })
-    $scope = $scope ? ($scope -join '::') + '::' : ''
-    $recipeOptions = $candidates[0].ResultType -eq 'ParameterValue' ? @('--preview', 'just --show {4}', '--preview-window', 'right,50%,wrap', '--bind', '?:toggle-preview', '--header', 'enter run · tab fill') : @()
+    $recipeOptions = $candidates[0].ResultType -eq 'ParameterValue' ? @('--header', 'enter run · tab fill') : @()
     $width = ($candidates.ListItemText | Measure-Object -Property Length -Maximum).Maximum
     $pressed, $choice = $candidates |
         ForEach-Object {
             $name = $_.CompletionText
             $padding = ' ' * ($width - $_.ListItemText.Length + 2)
             if ($_.ResultType -eq 'ParameterName') {
-                return "$name`t`e[33m$name`e[0m$padding`e[34m# $($_.ToolTip)`e[0m`t`t"
+                return "$name`t`e[33m$name`e[0m$padding`e[34m# $($_.ToolTip)`e[0m`t"
             }
-            $module, $recipe = $name -match '^(.*::)?(.*)$' ? ($Matches[1], $Matches[2]) : ('', $name)
-            $parameters = $_.ListItemText.Substring($name.Length)
+            $fullName, $parameters = $_.ListItemText -match '^(\S+)(.*)$' ? ($Matches[1], $Matches[2]) : ($_.ListItemText, '')
+            $module, $recipe = $fullName -match '^(.*::)?(.*)$' ? ($Matches[1], $Matches[2]) : ('', $fullName)
             $doc, $aliases = $_.ToolTip -match '^(.*?) ?(\[alias: .*\])?$' ? ($Matches[1], $Matches[2]) : ($_.ToolTip, '')
-            $description = ($doc -and $doc -ne $name ? "`e[34m# $doc " : '') + ($aliases ? "`e[35m$aliases" : '')
-            "$name`t`e[2m$module`e[22;1m$recipe`e[22;36m$parameters`e[0m$padding$description`e[0m`t$parameters`t$scope$name"
+            $description = ($doc -and $doc -ne $fullName ? "`e[34m# $doc " : '') + ($aliases ? "`e[35m$aliases" : '')
+            "$name`t`e[2m$module`e[22;1m$recipe`e[22;36m$parameters`e[0m$padding$description`e[0m`t$parameters"
         } |
         fzf --ansi --delimiter "`t" --with-nth 2 --height 40% --layout reverse --tiebreak index --exit-0 --prompt 'just> ' --query $typed --expect tab @recipeOptions
     [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
     if (-not $choice) { return }
 
     # insert
-    $name, $null, $parameters, $null = $choice.Split("`t")
+    $name, $null, $parameters = $choice.Split("`t")
     [Microsoft.PowerShell.PSConsoleReadLine]::Replace($wordStart, $typed.Length, "$name ")
     $argumentsRequired = $parameters -split ' ' | Where-Object { $_ -and $_ -notmatch '^\*|=' }
     if ($pressed -eq 'tab' -or $name.StartsWith('-') -or $argumentsRequired) { return }

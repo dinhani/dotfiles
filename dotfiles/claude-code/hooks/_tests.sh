@@ -76,6 +76,11 @@ tool_case() {
   local expected=$1 hook=$2 tool=$3 tool_input=$4
   run_case "$expected" "$hook" "$(jq -nc --arg t "$tool" --argjson i "$tool_input" '{tool_name:$t,tool_input:$i,cwd:"/src"}')" "$tool: $tool_input"
 }
+rewrite_case() {
+  local expected=$1 directory=$2 command=$3 actual
+  actual=$(bash "$hooks/check-uv-env.sh" <<<"$(jq -nc --arg c "$command" --arg d "$directory" '{tool_input:{command:$c,description:"x"},cwd:$d}')" | jq -r '.hookSpecificOutput.updatedInput | "\(.command) [\(.description)]"' 2>/dev/null)
+  record_case "$expected" "${actual//$'\r'/}" "rewrite: $command"
+}
 parse_json_case() {
   local expected=$1 key=$2 json=$3
   parse_json "$json" "$key"
@@ -181,6 +186,16 @@ uv_env=$fixtures/uv-env
 mkdir -p "$uv_env/sub"
 touch "$uv_env/uv.lock"
 printf 'export UV_PROJECT_ENVIRONMENT := "/envs/uv-env"\n\ndefault:\n    @just --list\n' > "$uv_env/justfile"
+
+uv_windows=$fixtures/uv-windows
+mkdir -p "$uv_windows"
+printf 'export UV_PROJECT_ENVIRONMENT := '\''C:\\data'\'' / "_dev" / "uv-windows"\n\ndefault:\n    @just --list\n' > "$uv_windows/justfile"
+
+case "${OSTYPE:-}" in
+  msys* | cygwin*) uv_data=${LOCALAPPDATA//\\//} ;;
+  darwin*) uv_data="$HOME/Library/Application Support" ;;
+  *) uv_data=${XDG_DATA_HOME:-$HOME/.local/share} ;;
+esac
 
 pip_project=$fixtures/pip-project
 mkdir -p "$pip_project"
@@ -317,24 +332,43 @@ command_case pass check-pip.sh "$uv_tool" "BYPASS_PIP=1 pip install x"
 # check-uv-env
 # ------------------------------------------------------------------------------
 echo "== check-uv-env"
-command_case deny check-uv-env.sh "$uv_tool" "uv run python scratch.py"
-command_case deny check-uv-env.sh "$uv_env/sub" "uv sync"
-command_case deny check-uv-env.sh "$fixtures" "uv --version"
-command_case deny check-uv-env.sh "$uv_tool" "cd x && uv add httpx"
-command_case deny check-uv-env.sh "$uv_tool" "/c/Users/x/.local/bin/uv.exe pip list"
-command_case deny check-uv-env.sh "$uv_tool" 'output=$(uv run pytest)'
+rewrite_case "export UV_PROJECT_ENVIRONMENT='/envs/uv-env'; uv sync [x]" "$uv_env/sub" "uv sync"
+rewrite_case "export UV_PROJECT_ENVIRONMENT='C:/data/_dev/uv-windows'; uv sync [x]" "$uv_windows" "uv sync"
+rewrite_case "export UV_PROJECT_ENVIRONMENT='$uv_data/_dev/uv/envs/uv-tool'; uv run python scratch.py [x]" "$uv_tool/src" "uv run python scratch.py"
+rewrite_case "export UV_PROJECT_ENVIRONMENT='$uv_data/_dev/uv/envs/uv-tool'; cd uv-tool && uv add httpx [x]" "$fixtures" "cd uv-tool && uv add httpx"
+rewrite_case "export UV_PROJECT_ENVIRONMENT='/envs/uv-env'; cd \"$uv_env\" && uv sync [x]" "$uv_tool" "cd \"$uv_env\" && uv sync"
+command_case allow check-uv-env.sh "$uv_tool" "/c/Users/x/.local/bin/uv.exe pip list"
+command_case allow check-uv-env.sh "$uv_tool" 'output=$(uv run pytest)'
+command_case allow check-uv-env.sh "$uv_tool" 'bash -c "uv sync"'
+command_case allow check-uv-env.sh "$uv_tool" "python -m uv sync"
+command_case allow check-uv-env.sh "$uv_tool" "uv --directory x sync"
+command_case allow check-uv-env.sh "$uv_tool" "MY_UV_PROJECT_ENVIRONMENT=x uv sync"
+command_case deny check-uv-env.sh "$uv_tool" "uv venv"
+command_case deny check-uv-env.sh "$uv_tool" "uv venv --python 3.12"
 command_case deny check-uv-env.sh "$uv_tool" "UV_PROJECT_ENVIRONMENT= uv sync"
 command_case deny check-uv-env.sh "$uv_tool" 'UV_PROJECT_ENVIRONMENT="" uv sync'
-command_case deny check-uv-env.sh "$uv_tool" "MY_UV_PROJECT_ENVIRONMENT=x uv sync"
-command_case pass check-uv-env.sh "$uv_tool" "UV_PROJECT_ENVIRONMENT=/envs/x uv run python scratch.py"
-command_case pass check-uv-env.sh "$uv_tool" "export UV_PROJECT_ENVIRONMENT='C:\\envs\\x' && uv sync"
-command_case pass check-uv-env.sh "$uv_tool" 'env UV_PROJECT_ENVIRONMENT="$HOME/envs/x" uv run pytest'
+command_case deny check-uv-env.sh "$uv_tool" "UV_PROJECT_ENVIRONMENT=/envs/x uv run python scratch.py"
+command_case deny check-uv-env.sh "$uv_tool" "UV_PROJECT_ENVIRONMENT=C:\\envs\\x uv sync"
+command_case deny check-uv-env.sh "$uv_tool" "export UV_PROJECT_ENVIRONMENT='C:\\envs\\x' && uv sync"
+command_case deny check-uv-env.sh "$uv_tool" 'env UV_PROJECT_ENVIRONMENT="$HOME/envs/x" uv run pytest'
+run_case deny check-uv-env.sh "$(jq -nc --arg d "$uv_env" '{tool_input:{command:"uv sync"},cwd:$d,cursor_version:"1"}')" "cursor: uv sync"
+command_case pass check-uv-env.sh "$uv_env" "export UV_PROJECT_ENVIRONMENT='/envs/uv-env'; uv sync"
+command_case pass check-uv-env.sh "$fixtures" "uv --version"
+command_case pass check-uv-env.sh "$uv_tool" "uv tool install ruff"
+command_case pass check-uv-env.sh "$uv_tool" "uv python list"
+command_case pass check-uv-env.sh "$uv_tool" 'bash -c "uv --version"'
 command_case pass check-uv-env.sh "$uv_tool" "just sync"
 command_case pass check-uv-env.sh "$uv_tool" "uvx ruff check"
 command_case pass check-uv-env.sh "$uv_tool" "grep uv README.md"
+command_case pass check-uv-env.sh "$uv_tool" 'grep -n -i "uv" _tests.sh'
 command_case pass check-uv-env.sh "$uv_tool" 'echo "uv sync"'
+command_case pass check-uv-env.sh "$uv_tool" "cat uv.lock"
 command_case pass check-uv-env.sh "$uv_tool" "git status"
-command_case pass check-uv-env.sh "$uv_tool" "BYPASS_UV_ENV=1 uv sync"
+command_case deny check-uv-env.sh "$uv_tool" "BYPASS_UV_ENV=1 uv sync"
+command_case deny check-uv-env.sh "$uv_tool" "BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT=C:\\envs\\x uv sync"
+command_case pass check-uv-env.sh "$uv_tool" "BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT=C:/envs/x uv sync"
+command_case pass check-uv-env.sh "$uv_tool" "BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT='C:\\envs\\x' uv sync"
+command_case pass check-uv-env.sh "$uv_tool" 'BYPASS_UV_ENV=1 UV_PROJECT_ENVIRONMENT=$LOCALAPPDATA/_dev/uv/envs/x uv sync'
 
 # ------------------------------------------------------------------------------
 # check-commit

@@ -63,7 +63,7 @@ The status line saves the usage limits to `state/rate-limits.json` in your Claud
 
 ## Subagent prompt
 
-Use the `general-purpose` agent type, with this prompt, filling in the video path:
+Use the `subtitle-translator` agent type, with this prompt, filling in the video path. That agent runs without the CLAUDE.md files, so the subagent spends its tokens on the translation:
 
 ```
 You are a subagent. Do not spawn subagents: do the work yourself.

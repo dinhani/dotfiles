@@ -430,6 +430,7 @@ def backup_claude_code(app: str, dir: Dir):
     HOME / ".claude/CLAUDE.md" >> dir / "CLAUDE.md"
     Dir(HOME / ".claude/hooks") >> dir / "hooks"
     Dir(HOME / ".claude/scripts") >> dir / "scripts"
+    Dir(HOME / ".claude/agents") >> dir / "agents"
 
     skills = HOME / ".claude/skills"
     if not skills.is_dir():
