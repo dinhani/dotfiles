@@ -18,7 +18,9 @@ Set-Alias mvascii     Rename-ItemAscii      # Renames files to lowercase ASCII.
 
 Set-Alias media       Get-MediaInfo         # Lists video, audio and subtitle info.
 
-Set-Alias monitor     Set-Monitor          # Turns the left, right or top monitor on or off.
+Set-Alias monitor      Set-Monitor          # Turns the left, right or top monitor on or off.
+
+Set-Alias chrome-debug Start-ChromeDebug    # Starts Chrome with CDP remote debugging enabled.
 
 # Lists the aliases in this file, grouped by the script that defines their command.
 function Show-Alias {
