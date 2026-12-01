@@ -443,6 +443,15 @@ def backup_claude_code(app: str, dir: Dir):
 @operation(Op.RESTORE, "Claude Code", "claude-code")
 def restore_claude_code(app: str, dir: Dir):
     for profile in (".claude", ".claude-2", ".claude-3"):
+        skills = HOME / profile / "skills"
+        for skill in skills.iterdir() if skills.is_dir() else ():
+            if skill.name in ("synced", ".trash"):
+                continue
+            try:
+                log_handler(LogKind.TRANSFER, "del", str(skill))
+                shutil.rmtree(skill)
+            except Exception as e:
+                log_error("Failed to delete skill", e)
         dir >> HOME / profile
 
     dir / "CLAUDE.md" >> HOME / ".codex/AGENTS.md"
