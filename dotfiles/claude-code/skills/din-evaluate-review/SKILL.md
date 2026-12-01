@@ -1,9 +1,9 @@
 ---
-name: app-evaluate-review
-description: Evaluate a code review stored in a markdown file, and classify each finding by whether it holds, whether its solution holds, behavior change, handling, impact and change size. Use when asked to evaluate, check, triage or verify a review, review findings or review comments.
+name: din-evaluate-review
+description: Evaluate a code review stored in a markdown file, and classify each finding by type, whether it holds, whether its solution holds, behavior change, handling, impact and change size. Use when asked to evaluate, check, triage or verify a review, review findings or review comments.
 ---
 
-# app-evaluate-review
+# din-evaluate-review
 
 You evaluate a code review stored in a markdown file. For each finding, you check the code it points to and classify it. You do not change any code: the evaluation produces only a report.
 
@@ -29,7 +29,17 @@ Check every claim against the code. You and the reviewer work toward the same go
 
 ## Classification
 
-Classify every finding on all six dimensions. None of them is a judgment of whether the finding is worth doing.
+Classify every finding on all seven dimensions. None of them is a judgment of whether the finding is worth doing.
+
+**Type**: the kind of finding. Pick the one that fits best.
+
+- **Bug**: wrong behavior.
+- **Security**: a vulnerability or unsafe handling of data.
+- **Performance**: correct but slower or heavier than needed.
+- **Feature**: missing functionality.
+- **Refactor**: structure, naming or readability, with no behavior change.
+- **Tests**: missing or wrong tests.
+- **Docs**: missing or wrong documentation.
 
 **Issue**: whether the problem or feature the finding describes holds.
 
@@ -74,7 +84,7 @@ These three are the only reasons a finding does not hold. "Small", "minor", "cos
 
 Mark a finding **Out of scope** when it is about code the change did not touch. It still gets the full classification.
 
-A finding that does not hold gets only Issue; leave the other dimensions empty.
+A finding that does not hold gets only Type and Issue; leave the other dimensions empty.
 
 ## Every instance
 
@@ -84,9 +94,20 @@ For each finding that holds or partly holds, search the changed code for the sam
 
 Reply in the chat. Write about the code, not the reviewer: say what the code does, never that the reviewer missed, failed or got something wrong.
 
-1. A table with one row per finding: number, the claim in one line, Issue, Solution, Behavior, Handling, Impact, Change, and Out of scope when it applies. Order the rows by Impact, highest first, then by Change, smallest first. Findings that do not hold go last.
-2. Under the table, the details of each finding, by number: the evidence as `file:line`, every other place with the same mistake, the solution, and for Changes behavior what changes. For a finding that does not hold, its reason and proof.
-3. One numbered callout for each finding that needs input, with its question.
+Report each finding once, in one block that holds everything about it. No table, no summary list, no second section that repeats a finding.
+
+1. One block per finding that holds or partly holds, numbered, ordered by Impact, highest first, then by Change, smallest first:
+
+   ```
+   ### 1. <the claim in one line>
+   <Type> · <Issue> · <Impact> · <Change> · <Autonomous or Needs input> · <Out of scope, when it applies>
+   <the evidence as `file:line`, and every other place with the same mistake>
+   <the solution, marked as the review's or as the right one when the review's is wrong or missing>
+   <for Changes behavior, what changes>
+   ```
+
+2. One short list of the findings that do not hold, last, each on one line: its number, the claim, its reason and its proof.
+3. One numbered callout for each finding that needs input, with its question and the finding's number. The finding's block does not repeat the question.
 4. A last numbered callout asking which findings to apply.
 
 Do not apply any fix unless the user asks.
