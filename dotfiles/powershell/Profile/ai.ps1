@@ -58,7 +58,7 @@ function Start-LlamaCoder {
         [string[]]$ServerArguments
     )
 
-    $server = "C:/_scoop/apps/llama.cpp-cu133/current/llama-server.exe"
+    $server = "C:/_scoop/apps/llama.cpp-cu13/current/llama-server.exe"
     $modelRoot = "D:/AI-Models-LMStudio"
     $modelIndex = Join-Path $HOME ".lmstudio/.internal/model-index-cache.json"
     $alias = "llama-coder"
