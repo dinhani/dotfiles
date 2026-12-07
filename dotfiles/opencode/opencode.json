@@ -1,21 +1,36 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "llama-cpp/llama-coder-128k",
+  "model": "basalt/Qwen4-35B-A3B",
   "provider": {
-    "llama-cpp": {
+    "basalt": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "llama.cpp",
+      "name": "basalt",
       "options": {
-        "baseURL": "http://127.0.0.1:18080/v1"
+        "baseURL": "http://127.0.0.1:9931/v1"
       },
       "models": {
-        "llama-coder-256k": {
-          "name": "llama-coder 256k",
+        "Qwen4-35B-A3B": {
+          "name": "Qwen4 35B A3B",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "tool_call": true
+        },
+        "Gemma 4 12B": {
+          "name": "Gemma 4 12B",
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          },
+          "tool_call": true
+        },
+        "Inkling-2-Mini": {
+          "name": "Inkling 2 Mini",
           "limit": {
             "context": 262144,
             "output": 32768
           },
-          "reasoning": true,
           "tool_call": true
         }
       }

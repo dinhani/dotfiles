@@ -25,295 +25,68 @@ $GpuApps = @(
     [PSCustomObject]@{ Process = "WindowsTerminal";         Restore = $false; Start = "shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App" }
 )
 
-# Starts llama-server with a picked LM Studio model and its family preset.
-function Start-LlamaCoder {
+# Apps that Stop-MemApp kills to free RAM for local LLMs.
+$MemApps = @(
+    "avpui",
+    "chrome",
+    "Code",
+    "Corsair.Service",
+    "CrossDeviceService",
+    "gamingservices",
+    "GameInputRedistService",
+    "IDMan",
+    "lghub_updater",
+    "Listary",
+    "MSIAfterburner",
+    "PhoneExperienceHost",
+    "PowerToys",
+    "PowerToys.ColorPickerUI",
+    "PowerToys.FancyZones",
+    "PowerToys.Peek.UI",
+    "PowerToys.QuickAccess",
+    "ProcessLasso",
+    "RazerAppEngine",
+    "rstudio",
+    "RTSS",
+    "Spotify",
+    "SpyderEngage",
+    "SpyderUtility",
+    "StreamDeck",
+    "WhatsApp.Root",
+    "WidgetBoard",
+    "WidgetService",
+    "XboxPcAppFT",
+    "XboxService"
+)
+
+# Starts basalt serving the Qwen4 35B A3B model.
+function Start-BasaltQwen {
     param (
-        [Parameter(Mandatory = $false, Position = 0)]
-        [string]$Model,
-
-        [Parameter(Mandatory = $false)]
-        [ValidateSet(32768, 65536, 131072, 262144)]
-        [int]$ContextSize,
-
-        [Parameter(Mandatory = $false)]
-        [ValidateSet("Auto", "On", "Off")]
-        [string]$Reasoning,
-
-        [Parameter(Mandatory = $false)]
-        [double]$Temperature,
-
-        [Parameter(Mandatory = $false)]
-        [double]$TopP,
-
-        [Parameter(Mandatory = $false)]
-        [int]$TopK,
-
-        [Parameter(Mandatory = $false)]
-        [double]$MinP,
-
-        [Parameter(Mandatory = $false)]
-        [switch]$DryRun,
-
-        [Parameter(Mandatory = $false, ValueFromRemainingArguments = $true)]
+        [Parameter(ValueFromRemainingArguments = $true)]
         [string[]]$ServerArguments
     )
 
-    $server = "C:/_scoop/apps/llama.cpp-cu13/current/llama-server.exe"
-    $modelRoot = "D:/AI-Models-LMStudio"
-    $modelIndex = Join-Path $HOME ".lmstudio/.internal/model-index-cache.json"
-    $alias = "llama-coder"
-    $port = 18080
+    & basalt serve "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt" --port 9931 --kv int8 --max-context 1048576 --max-running 1 @ServerArguments
+}
 
-    if (-not (Test-Path -LiteralPath $server -PathType Leaf)) {
-        Write-Error "llama-server not found: $server"
-        return
-    }
-    if (-not (Test-Path -LiteralPath $modelRoot -PathType Container)) {
-        Write-Error "Model directory not found: $modelRoot"
-        return
-    }
-
-    # Published presets per family, first match wins against "<arch> <display name> <path>". Reasoning is the default --reasoning mode (auto = detected from the chat template).
-    # ContextSize caps what a 16 GB card can hold next to the weights (dense attention costs far more KV than hybrid/SWA families); the model's trained context wins when smaller.
-    $presets = @(
-        [PSCustomObject]@{ Name = "Qwen3-Coder-Next";   Pattern = "qwen3[-_.]?coder[-_.]?next";             ContextSize = 262144; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "1.0";  "top-p" = "0.95"; "top-k" = "40"; "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Qwen3-Coder";        Pattern = "qwen3[-_.]?coder";                       ContextSize = 131072; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "0.80"; "top-k" = "20"; "min-p" = "0.00"; "repeat-penalty" = "1.05"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Qwen2.5-Coder";      Pattern = "qwen2[-_.]?5[-_.]?coder";                ContextSize =  32768; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "0.80"; "top-k" = "20"; "min-p" = "0.00"; "repeat-penalty" = "1.05"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Qwen3 Instruct";     Pattern = "qwen3.*instruct";                        ContextSize = 131072; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "0.80"; "top-k" = "20"; "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Qwen3 / 3.5 / 3.6";  Pattern = "qwen3";                                  ContextSize = 262144; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "0.6";  "top-p" = "0.95"; "top-k" = "20"; "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "GLM";                Pattern = "glm";                                    ContextSize = 131072; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "1.00"; "top-k" = "40"; "min-p" = "0.01"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "gpt-oss";            Pattern = "gpt[-_]?oss";                            ContextSize = 131072; Reasoning = "on";   ReasoningEffort = "high";  Sampling = @{ temp = "1.0";  "top-p" = "1.00"; "top-k" = "0";  "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Magistral";          Pattern = "magistral";                              ContextSize =  65536; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "0.95"; "top-k" = "0";  "min-p" = "0.01"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Devstral / Mistral"; Pattern = "devstral|codestral|ministral|mistral";   ContextSize =  65536; Reasoning = "auto"; ReasoningEffort = $null;   Sampling = @{ temp = "0.15"; "top-p" = "1.00"; "top-k" = "0";  "min-p" = "0.01"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Nemotron";           Pattern = "nemotron";                               ContextSize = 262144; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "0.6";  "top-p" = "0.95"; "top-k" = "0";  "min-p" = "0.01"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "Gemma";              Pattern = "gemma";                                  ContextSize = 131072; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "1.0";  "top-p" = "0.95"; "top-k" = "64"; "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "DeepSeek";           Pattern = "deepseek";                               ContextSize =  65536; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "0.6";  "top-p" = "0.95"; "top-k" = "0";  "min-p" = "0.00"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
-        [PSCustomObject]@{ Name = "generic";            Pattern = ".";                                      ContextSize =  65536; Reasoning = "on";   ReasoningEffort = $null;   Sampling = @{ temp = "0.7";  "top-p" = "0.95"; "top-k" = "40"; "min-p" = "0.05"; "repeat-penalty" = "1.00"; "presence-penalty" = "0.0" } }
+# Starts basalt serving the Gemma 4 12B model.
+function Start-BasaltGemma {
+    param (
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$ServerArguments
     )
 
-    # LM Studio's index supplies family, params, quant, context, tools and vision per gguf path
-    $index = @{}
-    if (Test-Path -LiteralPath $modelIndex -PathType Leaf) {
-        foreach ($item in (Get-Content -LiteralPath $modelIndex -Raw | ConvertFrom-Json).models) {
-            if ($item.virtual -or -not $item.entryPoint.absPath) {
-                continue
-            }
-            $index[[System.IO.Path]::GetFullPath($item.entryPoint.absPath)] = $item
-        }
-    }
+    & basalt serve "D:/AI/geoffsym/gemma-4-12B-it-NVFP4-F8-basalt/Gemma-4-12B-it-NVFP4-F8.basalt" --port 9931 --kv fp8 --max-context 262144 --max-running 1 @ServerArguments
+}
 
-    # list models: indexed files must be LLMs; unindexed files fall back to name filtering; multi-part ggufs collapse into their first shard
-    $models = @(
-        Get-ChildItem -LiteralPath $modelRoot -Recurse -File -Filter "*.gguf" |
-            Group-Object { $_.FullName -replace "-\d{5}-of-\d{5}\.gguf$", ".gguf" } |
-            ForEach-Object {
-                $file = $_.Group | Sort-Object Name | Select-Object -First 1
-                $item = $index[$file.FullName]
-                $path = [System.IO.Path]::GetRelativePath($modelRoot, $_.Name) -replace "\.gguf$", "" -replace "\\", "/"
-                $name = if ($item) {
-                    $item.displayName
-                } else {
-                    [System.IO.Path]::GetFileName($path)
-                }
-                $preset = $presets | Where-Object { "$($item.arch) $name $path" -match $_.Pattern } | Select-Object -First 1
-                $contextCap = $preset.ContextSize
-                if ($item.contextLength -and $item.contextLength -lt $contextCap) {
-                    $contextCap = [int]$item.contextLength
-                }
-                $contextDefault = @(262144, 131072, 65536, 32768) | Where-Object { $_ -le $contextCap } | Select-Object -First 1
-                $familyPattern = if ($item) {
-                    "^[A-Za-z-]+"
-                } else {
-                    "^[A-Za-z]+"
-                }
-                [PSCustomObject]@{
-                    Name        = $name
-                    Path        = $path
-                    Family      = [regex]::Match($name, $familyPattern).Value
-                    Item        = $item
-                    Preset      = $preset
-                    ContextSize = if ($contextDefault) {
-                        $contextDefault
-                    } else {
-                        $contextCap
-                    }
-                    SizeGB      = ($_.Group | Measure-Object Length -Sum).Sum / 1GB
-                    File        = $file.FullName
-                }
-            } |
-            Where-Object {
-                if ($_.Item) {
-                    $_.Item.domain -eq "llm"
-                } else {
-                    $_.Name -notmatch "^(mmproj|mtp)-|reranker|embed"
-                }
-            } |
-            Sort-Object Family, Name
+# Starts basalt serving the Inkling 2 Mini model.
+function Start-BasaltInkling {
+    param (
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$ServerArguments
     )
-    if ($models.Count -eq 0) {
-        Write-Error "No models found in $modelRoot"
-        return
-    }
 
-    $candidates = if ($Model) {
-        @($models | Where-Object { $_.Name -like "*$Model*" -or $_.Path -like "*$Model*" })
-    } else {
-        $models
-    }
-    if ($candidates.Count -eq 0) {
-        Write-Error "No model matches '$Model'. Available: $($models.Name -join ', ')"
-        return
-    }
-
-    $vramGB = [math]::Round((Get-GpuMemory).Total / 1GB, 1)
-
-    # picker: one row per model, a blank row between families
-    $selected = $candidates[0]
-    if ($candidates.Count -gt 1) {
-        $rows = for ($i = 0; $i -lt $candidates.Count; $i++) {
-            $candidate = $candidates[$i]
-            if ($i -gt 0 -and $candidate.Family -ne $candidates[$i - 1].Family) {
-                [PSCustomObject]@{ "#" = "" }
-            }
-            [PSCustomObject]@{
-                "#"     = $i + 1
-                Family  = $candidate.Family
-                Name    = $candidate.Name
-                Params  = $candidate.Item.params
-                Quant   = $candidate.Item.quant.name
-                Trained = if ($candidate.Item.contextLength) {
-                    "{0}K" -f [int]($candidate.Item.contextLength / 1024)
-                } else {
-                    ""
-                }
-                Context = "{0}K" -f [int]($candidate.ContextSize / 1024)
-                Tools   = if ($null -eq $candidate.Item) {
-                    ""
-                } elseif ($candidate.Item.trainedForToolUse) {
-                    "yes"
-                } else {
-                    "no"
-                }
-                Vision  = if ($null -eq $candidate.Item) {
-                    ""
-                } elseif ($candidate.Item.visionAdapter) {
-                    "yes"
-                } else {
-                    "no"
-                }
-                Size    = "{0:0.0} GB" -f $candidate.SizeGB
-                Fit     = if ($candidate.SizeGB + 2 -le $vramGB) {
-                    "yes"
-                } else {
-                    "no"
-                }
-                Preset  = $candidate.Preset.Name
-            }
-        }
-        $rows | Format-Table -AutoSize | Out-Host
-
-        $selection = Read-Host "Select a model number"
-        $modelIndexChosen = 0
-        if (-not [int]::TryParse($selection, [ref]$modelIndexChosen) -or $modelIndexChosen -lt 1 -or $modelIndexChosen -gt $candidates.Count) {
-            Write-Error "Select a number from 1 to $($candidates.Count)"
-            return
-        }
-        $selected = $candidates[$modelIndexChosen - 1]
-    }
-    $preset = $selected.Preset
-    $overrides = @()
-
-    # apply overrides on top of the preset
-    $context = $selected.ContextSize
-    if ($PSBoundParameters.ContainsKey("ContextSize")) {
-        $context = $ContextSize
-        $overrides += "context"
-        if ($selected.Item.contextLength -and $context -gt $selected.Item.contextLength) {
-            Write-Warning "Context $context is larger than the $($selected.Item.contextLength) the model was trained on"
-        }
-    }
-    $reasoningMode = $preset.Reasoning
-    if ($PSBoundParameters.ContainsKey("Reasoning")) {
-        $reasoningMode = $Reasoning.ToLower()
-        $overrides += "reasoning"
-    }
-    $sampling = $preset.Sampling.Clone()
-    $samplingParameters = [ordered]@{ Temperature = "temp"; TopP = "top-p"; TopK = "top-k"; MinP = "min-p" }
-    foreach ($parameter in $samplingParameters.GetEnumerator()) {
-        if ($PSBoundParameters.ContainsKey($parameter.Key)) {
-            $sampling[$parameter.Value] = "$($PSBoundParameters[$parameter.Key])"
-            $overrides += $parameter.Value
-        }
-    }
-    $aliasContext = "$alias-$([int]($context / 1024))k"
-
-    $arguments = @(
-        "--model", $selected.File
-        "--alias", "$alias,$aliasContext"
-        "--host", "0.0.0.0"
-        "--port", $port
-        "--device", "CUDA0"
-        "--n-gpu-layers", "all"
-        "--fit", "off"
-        "--ctx-size", $context
-        "--parallel", "1"
-        "--batch-size", "2048"
-        "--ubatch-size", "2048"
-        "--flash-attn", "on"
-        "--cache-type-k", "q8_0"
-        "--cache-type-v", "q8_0"
-        "--jinja"
-        # "--reasoning-format", "auto"
-        "--reasoning", $reasoningMode
-        "--no-mmproj"
-    )
-    foreach ($option in $sampling.GetEnumerator() | Sort-Object Key) {
-        $arguments += @("--$($option.Key)", $option.Value)
-    }
-    if ($preset.ReasoningEffort -and $reasoningMode -ne "off") {
-        $arguments += @("--reasoning-effort", $preset.ReasoningEffort)
-    }
-    if ($ServerArguments) {
-        $arguments += $ServerArguments
-    }
-
-    Write-Host ""
-    [PSCustomObject][ordered]@{
-        Model     = "$($selected.Name)  ($($selected.Path))"
-        Size      = "{0:0.0} GB, VRAM {1} GB" -f $selected.SizeGB, $vramGB
-        Preset    = $preset.Name
-        Context   = "{0:N0} tokens" -f $context
-        Reasoning = if ($preset.ReasoningEffort -and $reasoningMode -ne "off") {
-            "$reasoningMode, effort $($preset.ReasoningEffort)"
-        } else {
-            $reasoningMode
-        }
-        Sampling  = ($sampling.GetEnumerator() | Sort-Object Key | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join " "
-        Overrides = if ($overrides) {
-            $overrides -join ", "
-        } else {
-            "none"
-        }
-        Extra     = if ($ServerArguments) {
-            $ServerArguments -join " "
-        } else {
-            "none"
-        }
-        Endpoint  = "http://0.0.0.0:$port/v1"
-        OpenCode  = "llama-cpp/$aliasContext"
-    } | Format-List | Out-Host
-
-    if ($DryRun) {
-        Write-Host "$server $($arguments -join ' ')"
-        return
-    }
-    $env:GGML_CUDA_PDL = "1"
-    $env:GGML_CUDA_GRAPH_OPT = "1"
-    try {
-        & $server @arguments
-    } finally {
-        Remove-Item Env:GGML_CUDA_PDL, Env:GGML_CUDA_GRAPH_OPT
-    }
+    & basalt serve "D:/AI/jesdga/Inkling-2-Mini-Basalt/Inkling-2-Mini-NVFP4-MX8.basalt" --port 9931 --kv int8 --max-context 262144 --max-running 1 @ServerArguments
 }
 
 # Lists the models under Z:\apps\ai with their metadata.
@@ -758,6 +531,16 @@ function Start-GpuApp {
     }
 }
 
+# Kills apps that hold RAM so more is free for llama-server.
+function Stop-MemApp {
+    foreach ($app in $MemApps) {
+        if (Get-Process -Name $app -ErrorAction SilentlyContinue) {
+            Write-Host "Killing: $app"
+            taskkill /F /IM "$app.exe" | Out-Null
+        }
+    }
+}
+
 # Returns the name and the total, reserved, used and free memory in bytes of the NVIDIA GPU.
 function Get-GpuMemory {
     $output = nvidia-smi --query-gpu=name,memory.total,memory.reserved,memory.used,memory.free --format=csv,noheader,nounits
@@ -806,6 +589,7 @@ class LlamaJob {
     [Nullable[double]]$DraftAcceptance
     [bool]$Released
     [bool]$Truncated
+    [Diagnostics.Stopwatch]$Clock = [Diagnostics.Stopwatch]::StartNew()
 
     [bool] Record([string]$message) {
         if ($message -match '^\s*prompt eval time =\s*([\d.]+) ms /\s*(\d+) tokens') {
@@ -824,9 +608,13 @@ class LlamaJob {
             $this.DraftAcceptance = $Matches[1]
             return $true
         }
-        if ($message -match '^stop processing: n_tokens = \d+, truncated = (\d+)') {
+        if ($message -match '^stop processing: n_tokens = (\d+), truncated = (\d+)') {
             $this.Released = $true
-            $this.Truncated = $Matches[1] -ne '0'
+            $this.Truncated = $Matches[2] -ne '0'
+            if (-not $this.Timed) {
+                $this.PromptTokens = $Matches[1]
+                $this.PromptMs = $this.Clock.Elapsed.TotalMilliseconds
+            }
             return $true
         }
         return $false
@@ -834,20 +622,22 @@ class LlamaJob {
 
     [string] ToSummary() {
         $culture = [cultureinfo]::InvariantCulture
-        $summary = [string]::Format($culture, '{0:HH:mm:ss} │ slot {1}  task {2,-6}', (Get-Date), $this.Slot, $this.Task)
-        if (-not $this.Timed) {
-            return "$summary │ released without timings"
+        $summary = [string]::Format($culture, '{0:HH:mm:ss} │ slot {1,2}  task {2,6}', (Get-Date), $this.Slot, $this.Task)
+        if ($this.Timed) {
+            $totalMs = $this.PromptMs + $this.GenerationMs
+            $draft = if ($null -ne $this.DraftAcceptance) { [string]::Format($culture, 'draft {0,4:0%}', $this.DraftAcceptance) } else { ' ' * 10 }
+            $summary += [string]::Format($culture, ' │ prompt {0,6:N0} tks {1,5:0.0} s ({2,3:0%}) {3,6:N0} t/s',
+                $this.PromptTokens, ($this.PromptMs / 1000), ($this.PromptMs / $totalMs), ($this.PromptTokens / $this.PromptMs * 1000))
+            $summary += [string]::Format($culture, ' │ answer {0,5:N0} tks {1,5:0.0} s ({2,3:0%}) {3,4:N0} t/s  {4}',
+                $this.GenerationTokens, ($this.GenerationMs / 1000), ($this.GenerationMs / $totalMs), $this.GenerationSpeed, $draft)
+            $totalTokens = $this.PromptTokens + $this.GenerationTokens
+            $summary += [string]::Format($culture, ' │ total {0,6:N0} tks {1,5:0.0} s {2:N0} t/s',
+                $totalTokens, ($totalMs / 1000), ($totalTokens / $totalMs * 1000))
         }
-
-        $totalMs = $this.PromptMs + $this.GenerationMs
-        $draft = if ($null -ne $this.DraftAcceptance) { [string]::Format($culture, 'draft {0,4:0%}', $this.DraftAcceptance) } else { ' ' * 10 }
-        $summary += [string]::Format($culture, ' │ prompt {0,6:N0} tks {1,5:0.0} s ({2,3:0%}) {3,6:N0} t/s',
-            $this.PromptTokens, ($this.PromptMs / 1000), ($this.PromptMs / $totalMs), ($this.PromptTokens / $this.PromptMs * 1000))
-        $summary += [string]::Format($culture, ' │ answer {0,5:N0} tks {1,5:0.0} s ({2,3:0%}) {3,4:N0} t/s  {4}',
-            $this.GenerationTokens, ($this.GenerationMs / 1000), ($this.GenerationMs / $totalMs), $this.GenerationSpeed, $draft)
-        $totalTokens = $this.PromptTokens + $this.GenerationTokens
-        $summary += [string]::Format($culture, ' │ total {0,6:N0} tks {1,5:0.0} s {2:N0} t/s',
-            $totalTokens, ($totalMs / 1000), ($totalTokens / $totalMs * 1000))
+        else {
+            $summary += [string]::Format($culture, ' │ prompt {0,6:N0} tks {1,5:0.0} s {2,6:N0} t/s',
+                $this.PromptTokens, ($this.PromptMs / 1000), ($this.PromptTokens / $this.PromptMs * 1000))
+        }
         if ($this.Truncated) {
             $summary += ' │ truncated'
         }
