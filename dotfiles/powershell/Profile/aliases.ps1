@@ -1,29 +1,29 @@
 # Function aliases
-Set-Alias a           Show-Alias            # Lists aliases.
-Set-Alias c           Clear                 # Clears the screen.
+Set-Alias a            Show-Alias            # Lists aliases.
+Set-Alias c            Clear                 # Clears the screen.
 
-Set-Alias basalt-qwen    Start-BasaltQwen     # Starts basalt serving Qwen4 35B A3B.
-Set-Alias basalt-gemma   Start-BasaltGemma    # Starts basalt serving Gemma 4 12B.
-Set-Alias basalt-inkling Start-BasaltInkling  # Starts basalt serving Inkling 2 Mini.
-Set-Alias tks         Measure-LlamaRequest  # Shows one timing line per llama request.
-Set-Alias models      Show-AiModel          # Lists models in Z:\apps\ai.
+Set-Alias qwen         Start-BasaltQwen      # Starts basalt serving Qwen4 35B A3B.
+Set-Alias gemma        Start-BasaltGemma     # Starts basalt serving Gemma 4 12B.
+Set-Alias inkling      Start-BasaltInkling   # Starts basalt serving Inkling 2 Mini.
+Set-Alias tks          Measure-LlamaRequest  # Shows one timing line per llama request.
+Set-Alias models       Show-AiModel          # Lists models in Z:\apps\ai.
 
-Set-Alias gpu         Show-GpuUsage         # Shows GPU memory usage.
-Set-Alias gpu-clean   Stop-GpuApp           # Kills apps holding VRAM.
-Set-Alias gpu-restore Start-GpuApp          # Restarts apps killed by gpu-clean.
-Set-Alias mem-clean   Stop-MemApp           # Kills apps holding RAM.
+Set-Alias gpu          Show-GpuUsage         # Shows GPU memory usage.
+Set-Alias gpu-clean    Stop-GpuApp           # Kills apps holding VRAM.
+Set-Alias gpu-restore  Start-GpuApp          # Restarts apps killed by gpu-clean.
+Set-Alias mem-clean    Stop-MemApp           # Kills apps holding RAM.
 
-Set-Alias arc         Compress-Item         # Archives each item to 7z, zip, chd or rvz.
-Set-Alias unarc       Expand-Item           # Extracts or tests archives.
-Set-Alias hash        Set-FileHash          # Stores file hashes as alternate data streams.
-Set-Alias dup         Find-Duplicate        # Lists duplicate files.
-Set-Alias mvascii     Rename-ItemAscii      # Renames files to lowercase ASCII.
+Set-Alias arc          Compress-Item         # Archives each item to 7z, zip, chd or rvz.
+Set-Alias unarc        Expand-Item           # Extracts or tests archives.
+Set-Alias hash         Set-FileHash          # Stores file hashes as alternate data streams.
+Set-Alias dup          Find-Duplicate        # Lists duplicate files.
+Set-Alias mvascii      Rename-ItemAscii      # Renames files to lowercase ASCII.
 
-Set-Alias media       Get-MediaInfo         # Lists video, audio and subtitle info.
+Set-Alias media        Get-MediaInfo         # Lists video, audio and subtitle info.
 
-Set-Alias monitor      Set-Monitor          # Turns the left, right or top monitor on or off.
+Set-Alias monitor      Set-Monitor           # Turns the left, right or top monitor on or off.
 
-Set-Alias chrome-debug Start-ChromeDebug    # Starts Chrome with CDP remote debugging enabled.
+Set-Alias chrome-debug Start-ChromeDebug     # Starts Chrome with CDP remote debugging enabled.
 
 # Lists the aliases in this file, grouped by the script that defines their command.
 function Show-Alias {
