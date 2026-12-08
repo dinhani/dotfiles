@@ -4,14 +4,15 @@ Set-Alias c            Clear                 # Clears the screen.
 
 Set-Alias qwen         Start-BasaltQwen      # Starts basalt serving Qwen4 35B A3B.
 Set-Alias gemma        Start-BasaltGemma     # Starts basalt serving Gemma 4 12B.
-Set-Alias inkling      Start-BasaltInkling   # Starts basalt serving Inkling 2 Mini.
 Set-Alias tks          Measure-LlamaRequest  # Shows one timing line per llama request.
 Set-Alias models       Show-AiModel          # Lists models in Z:\apps\ai.
+Set-Alias ockill       Remove-OpencodeSession # Deletes every opencode session of every project.
 
 Set-Alias gpu          Show-GpuUsage         # Shows GPU memory usage.
 Set-Alias gpu-clean    Stop-GpuApp           # Kills apps holding VRAM.
 Set-Alias gpu-restore  Start-GpuApp          # Restarts apps killed by gpu-clean.
 Set-Alias mem-clean    Stop-MemApp           # Kills apps holding RAM.
+Set-Alias consoles     Start-Conhost         # Opens 3 light conhost windows with pwsh.
 
 Set-Alias arc          Compress-Item         # Archives each item to 7z, zip, chd or rvz.
 Set-Alias unarc        Expand-Item           # Extracts or tests archives.

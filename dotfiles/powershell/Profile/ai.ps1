@@ -79,14 +79,16 @@ function Start-BasaltGemma {
     & basalt serve "D:/AI/geoffsym/gemma-4-12B-it-NVFP4-F8-basalt/Gemma-4-12B-it-NVFP4-F8.basalt" --port 9931 --kv fp8 --max-context 262144 --max-running 1 @ServerArguments
 }
 
-# Starts basalt serving the Inkling 2 Mini model.
-function Start-BasaltInkling {
-    param (
-        [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$ServerArguments
-    )
+function Remove-OpencodeSession {
+    while ($true) {
+        $sessions = (opencode api GET "/api/session?limit=1000" | ConvertFrom-Json).data | Where-Object { -not $_.parentID }
+        if (-not $sessions) { break }
 
-    & basalt serve "D:/AI/jesdga/Inkling-2-Mini-Basalt/Inkling-2-Mini-NVFP4-MX8.basalt" --port 9931 --kv int8 --max-context 262144 --max-running 1 @ServerArguments
+        foreach ($session in $sessions) {
+            opencode session delete $session.id
+            if ($LASTEXITCODE -ne 0) { throw "opencode session delete failed: $($session.id)" }
+        }
+    }
 }
 
 # Lists the models under Z:\apps\ai with their metadata.
@@ -538,6 +540,15 @@ function Stop-MemApp {
             Write-Host "Killing: $app"
             taskkill /F /IM "$app.exe" | Out-Null
         }
+    }
+}
+
+function Start-Conhost {
+    $background = "'{0}]11;rgb:ff/ff/ff{1}{0}]10;rgb:00/00/00{1}' -f [char]27,[char]7"
+    $tokens = "Set-PSReadLineOption -Colors @{Default='Black';Command='DarkBlue';Number='DarkMagenta';Member='Black';Type='DarkCyan';Variable='DarkGreen';Keyword='DarkGreen';Emphasis='DarkCyan';ContinuationPrompt='Black';InlinePrediction='DarkGray'}"
+
+    1..3 | ForEach-Object {
+        Start-Process conhost.exe -ArgumentList "pwsh.exe -NoLogo -NoExit -Command $background; $tokens"
     }
 }
 
