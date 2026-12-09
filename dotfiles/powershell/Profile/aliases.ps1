@@ -3,6 +3,7 @@ Set-Alias a            Show-Alias            # Lists aliases.
 Set-Alias c            Clear                 # Clears the screen.
 
 Set-Alias qwen         Start-BasaltQwen      # Starts basalt serving Qwen4 35B A3B.
+Set-Alias qwen-watch   Watch-BasaltQwen      # Starts basalt serving Qwen4 35B A3B, restarted when decoding gets slow.
 Set-Alias gemma        Start-BasaltGemma     # Starts basalt serving Gemma 4 12B.
 Set-Alias tks          Measure-LlamaRequest  # Shows one timing line per llama request.
 Set-Alias models       Show-AiModel          # Lists models in Z:\apps\ai.
@@ -12,7 +13,8 @@ Set-Alias gpu          Show-GpuUsage         # Shows GPU memory usage.
 Set-Alias gpu-clean    Stop-GpuApp           # Kills apps holding VRAM.
 Set-Alias gpu-restore  Start-GpuApp          # Restarts apps killed by gpu-clean.
 Set-Alias mem-clean    Stop-MemApp           # Kills apps holding RAM.
-Set-Alias consoles     Start-Conhost         # Opens 3 light conhost windows with pwsh.
+Set-Alias ai-mode      Start-AiMode          # Runs mem-clean, starts MSI Afterburner, opens consoles, runs gpu-clean.
+Set-Alias consoles     Start-Conhost         # Opens 4 light conhost windows with pwsh.
 
 Set-Alias arc          Compress-Item         # Archives each item to 7z, zip, chd or rvz.
 Set-Alias unarc        Expand-Item           # Extracts or tests archives.

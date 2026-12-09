@@ -1,4 +1,4 @@
-# Apps that Stop-GpuApp kills; Start-GpuApp starts the ones with Restore = $true.
+﻿# Apps that Stop-GpuApp kills; Start-GpuApp starts the ones with Restore = $true.
 $GpuApps = @(
     [PSCustomObject]@{ Process = "avpui";                   Restore = $false; Start = $null }
     [PSCustomObject]@{ Process = "chrome";                  Restore = $false; Start = "C:\Program Files\Google\Chrome\Application\chrome.exe" }
@@ -25,6 +25,34 @@ $GpuApps = @(
     [PSCustomObject]@{ Process = "WindowsTerminal";         Restore = $false; Start = "shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App" }
 )
 
+# Services that Stop-MemApp stops to free RAM for local LLMs.
+$MemServices = @(
+    "GamingServices",
+    "GamingServicesNet",
+    "HapticService",
+    "jhi_service",
+    "LGHUBUpdaterService",
+    "ListaryServiceV2",
+    "logi_lamparray_service",
+    "LogiSyncStub",
+    "NvContainerLocalSystem",
+    "NVDisplay.ContainerLocalSystem",
+    "OVRService",
+    "PIEServiceNew",
+    "Razer Chroma SDK Diagnostic Service",
+    "Razer Chroma SDK Server",
+    "Razer Chroma SDK Service",
+    "Razer Chroma Stream Server",
+    "Razer Game Manager Service 3",
+    "RstMwService",
+    "Spooler",
+    "TobiiIS5LEYETRACKER5",
+    "VirtualDesktop.Service.exe",
+    "vmcompute",
+    "vmms",
+    "WSLService"
+)
+
 # Apps that Stop-MemApp kills to free RAM for local LLMs.
 $MemApps = @(
     "avpui",
@@ -32,26 +60,39 @@ $MemApps = @(
     "Code",
     "Corsair.Service",
     "CrossDeviceService",
-    "gamingservices",
+    "ctfmon",
+    "EncoderServer",
     "GameInputRedistService",
     "IDMan",
-    "lghub_updater",
     "Listary",
-    "MSIAfterburner",
+    "MicrosoftStartFeedProvider",
+    "MQRDCrashpadHandler",
+    "OVRRedir",
+    "OVRServer_x64",
     "PhoneExperienceHost",
     "PowerToys",
     "PowerToys.ColorPickerUI",
     "PowerToys.FancyZones",
     "PowerToys.Peek.UI",
     "PowerToys.QuickAccess",
-    "ProcessLasso",
     "RazerAppEngine",
+    "RemoteDesktopCompanion",
+    "RRCsrv",
     "rstudio",
-    "RTSS",
+    "RzAppManager",
+    "RzBTLEManager",
+    "RzChromaConnectManager",
+    "RzChromaConnectServer",
+    "RzDeviceManager",
+    "RzIoTDeviceManager",
+    "RzSmartlightingDeviceManager",
+    "RzWDLDeviceManager",
+    "ShellHost",
     "Spotify",
     "SpyderEngage",
     "SpyderUtility",
     "StreamDeck",
+    "ToppingUsbAudioCpl",
     "WhatsApp.Root",
     "WidgetBoard",
     "WidgetService",
@@ -66,7 +107,7 @@ function Start-BasaltQwen {
         [string[]]$ServerArguments
     )
 
-    & basalt serve "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt" --port 9931 --kv int8 --max-context 1048576 --max-running 1 @ServerArguments
+    & basalt serve "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt" --port 9931 --kv int8 --max-context 262144 --max-running 1 --presence-penalty 1.5 --reasoning-effort low --force-call-on-reopen --vram-reserve-mib 256 @ServerArguments
 }
 
 # Starts basalt serving the Gemma 4 12B model.
@@ -77,6 +118,40 @@ function Start-BasaltGemma {
     )
 
     & basalt serve "D:/AI/geoffsym/gemma-4-12B-it-NVFP4-F8-basalt/Gemma-4-12B-it-NVFP4-F8.basalt" --port 9931 --kv fp8 --max-context 262144 --max-running 1 @ServerArguments
+}
+
+# Starts basalt serving Qwen4 35B A3B through Watch-Basalt.
+function Watch-BasaltQwen {
+    param (
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$ServerArguments
+    )
+
+    Watch-Basalt -StartCommand Start-BasaltQwen @ServerArguments
+}
+
+# Runs a Start-Basalt* command and restarts it when the current request generates under 100 t/s.
+function Watch-Basalt {
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$StartCommand,
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$ServerArguments
+    )
+
+    $command = "$StartCommand $($ServerArguments -join ' ')"
+    while ($true) {
+        $server = Start-Process pwsh -ArgumentList "-NoLogo", "-Command", $command -NoNewWindow -PassThru
+        while (-not $server.HasExited) {
+            Start-Sleep -Seconds 10
+            $live = try { (Invoke-RestMethod "http://127.0.0.1:9931/metrics" -TimeoutSec 3).live } catch { $null }
+            if ($live.state -eq "generating" -and $live.generated -gt 50 -and $live.tok_s -lt 100) {
+                Write-Host ("{0:HH:mm:ss} │ basalt slow: {1} t/s │ restarting" -f (Get-Date), $live.tok_s)
+                taskkill /T /F /PID $server.Id *> $null
+                Stop-Process -Name basalt -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
 }
 
 function Remove-OpencodeSession {
@@ -533,21 +608,39 @@ function Start-GpuApp {
     }
 }
 
-# Kills apps that hold RAM so more is free for llama-server.
+# Stops services and kills apps that hold RAM so more is free for llama-server.
 function Stop-MemApp {
+    foreach ($service in Get-Service -Name $MemServices -ErrorAction SilentlyContinue | Where-Object Status -eq "Running") {
+        Write-Host "Stopping: $($service.Name)"
+        Stop-Service -InputObject $service -Force
+    }
+
     foreach ($app in $MemApps) {
-        if (Get-Process -Name $app -ErrorAction SilentlyContinue) {
+        $processes = Get-Process -Name $app -ErrorAction SilentlyContinue
+        if ($processes) {
             Write-Host "Killing: $app"
-            taskkill /F /IM "$app.exe" | Out-Null
+            $processes | Stop-Process -Force
         }
     }
+}
+
+function Start-AiMode {
+    Stop-MemApp
+
+    if (-not (Get-Process -Name "MSIAfterburner" -ErrorAction SilentlyContinue)) {
+        Write-Host "Starting: MSIAfterburner"
+        Start-Process "C:\_scoop\apps\msiafterburner\current\MSIAfterburner.exe"
+    }
+    Start-Conhost
+
+    Stop-GpuApp
 }
 
 function Start-Conhost {
     $background = "'{0}]11;rgb:ff/ff/ff{1}{0}]10;rgb:00/00/00{1}' -f [char]27,[char]7"
     $tokens = "Set-PSReadLineOption -Colors @{Default='Black';Command='DarkBlue';Number='DarkMagenta';Member='Black';Type='DarkCyan';Variable='DarkGreen';Keyword='DarkGreen';Emphasis='DarkCyan';ContinuationPrompt='Black';InlinePrediction='DarkGray'}"
 
-    1..3 | ForEach-Object {
+    1..4 | ForEach-Object {
         Start-Process conhost.exe -ArgumentList "pwsh.exe -NoLogo -NoExit -Command $background; $tokens"
     }
 }
