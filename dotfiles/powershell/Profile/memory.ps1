@@ -319,7 +319,7 @@ function Stop-AppProcess {
 
     # kill
     $Process | Sort-Object ProcessName -Unique | ForEach-Object { Write-Host "Killing: $($_.ProcessName)" }
-    $Process | Stop-Process -Force
+    taskkill /F ($Process | ForEach-Object { "/PID"; $_.Id }) *> $null
 
     # wait
     Wait-Process -InputObject $Process -Timeout $StopTimeoutSeconds -ErrorAction SilentlyContinue
