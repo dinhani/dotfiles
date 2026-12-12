@@ -32,9 +32,6 @@ export HISTFILESIZE=100000
 export EDITOR=hx
 export VISUAL=hx
 
-# nas
-export NAS_WORKERS=8
-
 # windows
 export APPDATA=/mnt/c/Users/Renato/AppData/Roaming/
 export LOCALAPPDATA=/mnt/c/Users/Renato/AppData/Local/

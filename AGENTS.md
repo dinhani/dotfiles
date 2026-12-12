@@ -20,6 +20,7 @@ Cross-platform (Windows / Linux / Mac) Python script that backs up app config fi
 - OS dispatch is via `match` on a `SYSTEM` enum; unsupported combos call `log_unsupported`.
 - Before the TUI opens, `Handler.collect_transfers()` runs each backup handler in compare mode (`Transfer.COMPARE`): `>>` records (machine, backup) file pairs instead of copying. `File.compare_content_to_backup` compares each pair by content (ignoring one trailing newline on either side), in parallel with `NAS_WORKERS` threads; for pairs whose content differs, `File.compare_time_to_backup` compares the machine mtime with `BackupHistory.get_time` (last git commit time, or mtime if uncommitted). `BackupHistory.from_git` queries git only for those differing backups, running `log` and `status` at the same time, and skips git when nothing differs. The per-app `Sync` result is shown as a hint in the TUI.
 - Dependencies are vendored under `lib/` and added to `sys.path` at import time.
+- `NAS_WORKERS` falls back to 8 when the environment variable is not set, because the script also runs on machines without `setup-windows-env.ps1` (work machines, fresh installs, Linux / Mac). This overrides the root rule that forbids a literal.
 
 ### TUI (`dotfiles_tui.py`)
 
