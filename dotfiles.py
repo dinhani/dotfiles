@@ -81,7 +81,7 @@ class Transfer(Enum):
     COPY    = "copy"
     COMPARE = "compare"
 
-NAS_WORKERS = 8
+NAS_WORKERS = int(os.environ["NAS_WORKERS"])
 
 HINT_COLOR_GREEN  = "ansigreen"
 HINT_COLOR_ORANGE = "#d75f00"
