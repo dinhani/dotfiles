@@ -10,20 +10,19 @@
       },
       "models": {
         "Qwen4-35B-A3B": {
-          "name": "Qwen4 35B A3B",
+          "name": "Qwen4-35B-A3B",
           "limit": {
-            "context": 262144,
-            "output": 32768
+            "context": 524288
           },
-          "tool_call": true
-        },
-        "Gemma 4 12B": {
-          "name": "Gemma 4 12B",
-          "limit": {
-            "context": 262144,
-            "output": 8192
-          },
-          "tool_call": true
+          "tool_call": true,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
         }
       }
     }

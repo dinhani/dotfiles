@@ -1,18 +1,18 @@
 # Function aliases
 Set-Alias a            Show-Alias            # Lists aliases.
 Set-Alias c            Clear                 # Clears the screen.
+Set-Alias watch        Watch-Command         # Reruns a command every 2 seconds in place.
 
-Set-Alias qwen         Start-BasaltQwen      # Starts basalt serving Qwen4 35B A3B.
-Set-Alias qwen-watch   Watch-BasaltQwen      # Starts basalt serving Qwen4 35B A3B, restarted when decoding gets slow.
-Set-Alias gemma        Start-BasaltGemma     # Starts basalt serving Gemma 4 12B.
-Set-Alias tks          Measure-LlamaRequest  # Shows one timing line per llama request.
-Set-Alias models       Show-AiModel          # Lists models in Z:\apps\ai.
+Set-Alias llm          Select-Basalt         # Picks basalt model, reasoning effort, context and watch, then starts basalt.
+Set-Alias tks          Measure-LlmRequest    # Shows one timing line per llama-server or basalt request.
+Set-Alias basalt-stats Show-BasaltMemory     # Shows basalt expert placement in VRAM, RAM and SSD.
 Set-Alias ockill       Remove-OpencodeSession # Deletes every opencode session of every project.
 
 Set-Alias gpu          Show-GpuUsage         # Shows GPU memory usage.
 Set-Alias gpu-clean    Stop-GpuApp           # Kills apps holding VRAM.
 Set-Alias gpu-restore  Start-GpuApp          # Restarts apps killed by gpu-clean.
-Set-Alias mem-clean    Stop-MemApp           # Kills apps holding RAM.
+Set-Alias mem          Show-MemUsage         # Shows RAM usage.
+Set-Alias mem-clean    Stop-MemApp          # Kills apps holding RAM.
 Set-Alias ai-mode      Start-AiMode          # Runs mem-clean, starts MSI Afterburner, opens consoles, runs gpu-clean.
 Set-Alias consoles     Start-Conhost         # Opens 4 light conhost windows with pwsh.
 
@@ -57,4 +57,22 @@ function Show-Alias {
         }
     }
     Write-Host ""
+}
+
+function Watch-Command {
+    $command = [scriptblock]::Create($args -join " ")
+
+    Clear-Host
+    [Console]::CursorVisible = $false
+    try {
+        while ($true) {
+            Write-Host "$([char]27)[H" -NoNewline
+            & $command | Out-Host
+            Write-Host "$([char]27)[J" -NoNewline
+            Start-Sleep -Seconds 2
+        }
+    } finally {
+        [Console]::CursorVisible = $true
+        Clear-Host
+    }
 }

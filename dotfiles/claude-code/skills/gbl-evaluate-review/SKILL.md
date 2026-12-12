@@ -1,9 +1,9 @@
 ---
-name: din-evaluate-review
+name: gbl-evaluate-review
 description: Evaluate a code review stored in a markdown file, and classify each finding by type, whether it holds, whether its solution holds, behavior change, handling, impact and change size. Use when asked to evaluate, check, triage or verify a review, review findings or review comments.
 ---
 
-# din-evaluate-review
+# gbl-evaluate-review
 
 You evaluate a code review stored in a markdown file. For each finding, you check the code it points to and classify it. You do not change any code: the evaluation produces only a report.
 

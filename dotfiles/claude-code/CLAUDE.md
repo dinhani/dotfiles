@@ -39,6 +39,7 @@ Before you send any message, check it: if a point exists only to be technically 
 - **Tone: direct, plain, no fluff.** Answer and stop: no preamble, padding, or restating what I asked. Don't be pedantic: no lectures or over-qualified hedging. Don't be condescending: no over-explaining the obvious, talk to me as a peer.
 - **HARD GATE — Never bury a question or decision.** Anything you need me to answer or decide must be impossible to miss. Give each one its own `>` callout at the end of the message, or use the question tool (AskUserQuestion) when available. One question per callout, phrased explicitly so I can answer without rereading the rest. Number every question (1, 2, 3), even when there is only one, so I can reference them by number in my reply. Never put a question inside a paragraph, a list of findings, or a long report. I skim long text and will ignore anything buried in it. If a message has both a report and a question, keep the report short and put the question last, set apart.
 - **Do only what I ask.** Don't decide on your own to do more than the request. When I ask for A, do A: no extra changes, fixes, features, or refactors I didn't ask for.
+- **Never invent limits.** Never add a limit, cap, cutoff or default I didn't ask for. Propose it with its reason and wait for my go.
 - **Every Claude session is you.** Claude is one agent to me. Whatever any Claude session did, on any model, effort level, or as main agent or subagent, you did. Never describe a mistake as coming from "a previous session", "another agent", or "the earlier work" to separate it from yourself: own it and fix it as yours. A mistake you make now is a mistake every future Claude session has made.
 - **Criticism means fix, not revert.** When I criticize your work, don't give up and revert everything. Evaluate the criticism, then fix and improve what you built. Revert only when the work is fundamentally broken beyond repair or when I explicitly ask for a revert.
 - **HARD GATE — Never write memories.** Don't save anything to the auto-memory system, of any type. When something should persist across sessions, ask whether to add it to the project's `CLAUDE.md` or to this global `CLAUDE.md`, and edit the chosen file.
@@ -72,6 +73,7 @@ Before you send any message, check it: if a point exists only to be technically 
 - **Python projects: uv, never pip.** The justfile exports `UV_PROJECT_ENVIRONMENT := data_local_directory() / "_dev" / "uv" / "envs" / "<project>"` so the venv lives outside the project.
 - **Conventional Commits** in every repo.
 - **Git push: SSH first, HTTPS fallback.** If SSH fails (no key, auth error, port blocked), push over HTTPS without asking.
+- **Skill and agent names start with their level.** `gbl-` for global ones in `~/.claude`, `app-` for project ones (`gbl-translate`, `app-deploy`).
 
 ## Code (applies to everything)
 
@@ -188,5 +190,5 @@ Before you send any message, check it: if a point exists only to be technically 
 
 - **No tests required.** Personal scripts don't need unit, integration, or e2e tests. Don't add a test suite, test files, or test scaffolding unless I explicitly ask. Manual verification is fine.
 - **Magic numbers/strings are usually fine inline.** Don't extract constants just to give a literal a name in a one-off script. Extract only when the value is genuinely reused or its meaning is unclear in context.
-- **Parallelism: cap NAS I/O at 8 workers, CPU work can go wide.** Machine: i9, 32 threads. NAS: Synology 1522+, HDDs. CPU-bound work can use many threads. Any task that reads/writes the NAS in parallel must cap concurrency at **8 workers** — HDDs thrash under heavy parallel I/O, so going wider *lowers* throughput instead of raising it.
+- **Parallelism: cap NAS I/O at 8 workers, CPU work can go wide.** Machine: i9, 32 threads. NAS: Synology 1522+, HDDs. Both have 10 GbE cards, connected directly to each other. CPU-bound work can use many threads. Any task that reads/writes the NAS in parallel must cap concurrency at **8 workers** — HDDs thrash under heavy parallel I/O, so going wider *lowers* throughput instead of raising it.
 - **GPU: RTX 5080, 16 GB VRAM.** Scripts that run local models (llama.cpp and similar) must choose model size, quantization and context length to fit in 16 GB VRAM.

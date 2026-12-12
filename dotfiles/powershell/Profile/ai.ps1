@@ -1,145 +1,120 @@
-﻿# Apps that Stop-GpuApp kills; Start-GpuApp starts the ones with Restore = $true.
-$GpuApps = @(
-    [PSCustomObject]@{ Process = "avpui";                   Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "chrome";                  Restore = $false; Start = "C:\Program Files\Google\Chrome\Application\chrome.exe" }
-    [PSCustomObject]@{ Process = "Code";                    Restore = $false; Start = "C:\_scoop\apps\vscode\current\Code.exe" }
-    [PSCustomObject]@{ Process = "CrossDeviceResume";       Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "explorer";                Restore = $true;  Start = "C:\Windows\explorer.exe" }
-    [PSCustomObject]@{ Process = "Listary";                 Restore = $true;  Start = "C:\Program Files\Listary\Listary.exe" }
-    [PSCustomObject]@{ Process = "Microsoft.CmdPal.UI";     Restore = $true;  Start = "shell:AppsFolder\Microsoft.CommandPalette_8wekyb3d8bbwe!App" }
-    [PSCustomObject]@{ Process = "PhoneExperienceHost";     Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "PowerToys.ColorPickerUI"; Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "PowerToys.FancyZones";    Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "PowerToys.Peek.UI";       Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "PowerToys.QuickAccess";   Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "PowerToys";               Restore = $true;  Start = "C:\_scoop\apps\powertoys\current\PowerToys.exe" }
-    [PSCustomObject]@{ Process = "RazerAppEngine";          Restore = $true;  Start = "C:\Program Files\Razer\RazerAppEngine\RazerAppEngine.exe" }
-    [PSCustomObject]@{ Process = "rstudio";                 Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "ShellExperienceHost";     Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "Spotify";                 Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "StartMenuExperienceHost"; Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "StreamDeck";              Restore = $true;  Start = "C:\Program Files\Elgato\StreamDeck\StreamDeck.exe" }
-    [PSCustomObject]@{ Process = "TabTip";                  Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "TextInputHost";           Restore = $false; Start = $null }
-    [PSCustomObject]@{ Process = "WhatsApp.Root";           Restore = $true;  Start = "shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App" }
-    [PSCustomObject]@{ Process = "WindowsTerminal";         Restore = $false; Start = "shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App" }
-)
+﻿$BasaltQwenReasoning = [ordered]@{ none = "none"; low = "low"; high = "high"; xhigh = "xhigh" }
+$BasaltGemmaReasoning = [ordered]@{ off = "none"; on = $null }
+$BasaltModels = [ordered]@{
+    "Qwen4-35B-A3B-NVFP4"   = [PSCustomObject]@{ Path = "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt"; Arguments = @("--kv", "int8", "--presence-penalty", "1.5"); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
+    "Qwen4-35B-A3B-STQ"     = [PSCustomObject]@{ Path = "D:/AI/florian862-art/Qwen4-35B-A3B-STQ-Basalt/Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt"; Arguments = @("--kv", "int8", "--presence-penalty", "1.5"); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
+    "Gemma-4-26B-A4B-NVFP4" = [PSCustomObject]@{ Path = "D:/AI/jesdga/Gemma-4-Basalt/Gemma-4-26B-A4B-it-NVFP4-F8.basalt"; Arguments = @("--kv", "fp8"); Reasoning = $BasaltGemmaReasoning; ReasoningDefault = "on" }
+}
+$BasaltOptions = [ordered]@{
+    Model     = @($BasaltModels.Keys)
+    Reasoning = { param ($settings) @($BasaltModels[$settings.Model].Reasoning.Keys) }
+    Context   = @("32k", "64k", "128k", "192k", "256k", "384k", "512k", "768k", "1M")
+    Vision    = @("off", "on")
+    Watch     = @("off", "on")
+}
+$BasaltSettingsFile = Join-Path $env:LOCALAPPDATA "basalt-settings.json"
 
-# Services that Stop-MemApp stops to free RAM for local LLMs.
-$MemServices = @(
-    "GamingServices",
-    "GamingServicesNet",
-    "HapticService",
-    "jhi_service",
-    "LGHUBUpdaterService",
-    "ListaryServiceV2",
-    "logi_lamparray_service",
-    "LogiSyncStub",
-    "NvContainerLocalSystem",
-    "NVDisplay.ContainerLocalSystem",
-    "OVRService",
-    "PIEServiceNew",
-    "Razer Chroma SDK Diagnostic Service",
-    "Razer Chroma SDK Server",
-    "Razer Chroma SDK Service",
-    "Razer Chroma Stream Server",
-    "Razer Game Manager Service 3",
-    "RstMwService",
-    "Spooler",
-    "TobiiIS5LEYETRACKER5",
-    "VirtualDesktop.Service.exe",
-    "vmcompute",
-    "vmms",
-    "WSLService"
-)
+function Select-Basalt {
+    # load
+    $settings = Get-BasaltSettings
+    $fields = @($BasaltOptions.Keys)
+    $cellWidth = ($BasaltModels.Values.Reasoning.Keys + $BasaltOptions.Context + $BasaltOptions.Vision + $BasaltOptions.Watch | Measure-Object Length -Maximum).Maximum + 2
+    $row = 0
 
-# Apps that Stop-MemApp kills to free RAM for local LLMs.
-$MemApps = @(
-    "avpui",
-    "chrome",
-    "Code",
-    "Corsair.Service",
-    "CrossDeviceService",
-    "ctfmon",
-    "EncoderServer",
-    "GameInputRedistService",
-    "IDMan",
-    "Listary",
-    "MicrosoftStartFeedProvider",
-    "MQRDCrashpadHandler",
-    "OVRRedir",
-    "OVRServer_x64",
-    "PhoneExperienceHost",
-    "PowerToys",
-    "PowerToys.ColorPickerUI",
-    "PowerToys.FancyZones",
-    "PowerToys.Peek.UI",
-    "PowerToys.QuickAccess",
-    "RazerAppEngine",
-    "RemoteDesktopCompanion",
-    "RRCsrv",
-    "rstudio",
-    "RzAppManager",
-    "RzBTLEManager",
-    "RzChromaConnectManager",
-    "RzChromaConnectServer",
-    "RzDeviceManager",
-    "RzIoTDeviceManager",
-    "RzSmartlightingDeviceManager",
-    "RzWDLDeviceManager",
-    "ShellHost",
-    "Spotify",
-    "SpyderEngage",
-    "SpyderUtility",
-    "StreamDeck",
-    "ToppingUsbAudioCpl",
-    "WhatsApp.Root",
-    "WidgetBoard",
-    "WidgetService",
-    "XboxPcAppFT",
-    "XboxService"
-)
+    # menu
+    [Console]::CursorVisible = $false
+    try {
+        while ($true) {
+            $lines = @("`e[1mStart basalt`e[0m   ↑↓ row · ←→ value · enter start · esc cancel", "")
+            $lines += for ($i = 0; $i -lt $fields.Count; $i++) {
+                $current = $i -eq $row
+                $values = Get-BasaltOption -Settings $settings -Field $fields[$i]
+                $width = [Math]::Max($cellWidth, ($values | Measure-Object Length -Maximum).Maximum + 2)
+                $cells = foreach ($value in $values) {
+                    $cell = " $value".PadRight($width)
+                    if ($value -ne $settings.($fields[$i])) { $cell }
+                    elseif ($current) { "`e[35;1;7m$cell`e[0m" }
+                    else { "`e[35;1m$cell`e[0m" }
+                }
+                $label = $fields[$i].ToLower().PadRight(10)
+                if ($current) { "`e[35;1m▌ $label`e[0m$($cells -join ' ')" } else { "  $label$($cells -join ' ')" }
+            }
+            $lines += "", "basalt $((Get-BasaltArguments -Settings $settings) + $args -join ' ')"
+            $height = ($lines | ForEach-Object { [Math]::Max(1, [Math]::Ceiling(($_ -replace "`e\[[\d;]*[mK]").Length / [Console]::WindowWidth)) } | Measure-Object -Sum).Sum
+            Write-Host ($lines -join "`n")
+            $key = [Console]::ReadKey($true).Key
+            Write-Host "`e[$($height)A`e[0J" -NoNewline
+            if ($key -eq [ConsoleKey]::Escape) { return }
+            if ($key -eq [ConsoleKey]::Enter) { break }
 
-# Starts basalt serving the Qwen4 35B A3B model.
-function Start-BasaltQwen {
-    param (
-        [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$ServerArguments
-    )
+            $rowStep = @{ UpArrow = -1; DownArrow = 1 }["$key"]
+            $valueStep = @{ LeftArrow = -1; RightArrow = 1 }["$key"]
+            $field = $fields[$row]
+            $values = Get-BasaltOption -Settings $settings -Field $field
+            $row = ($row + $rowStep + $fields.Count) % $fields.Count
+            $settings.$field = $values[($values.IndexOf($settings.$field) + $valueStep + $values.Count) % $values.Count]
+            if ($settings.Reasoning -notin (Get-BasaltOption -Settings $settings -Field Reasoning)) { $settings.Reasoning = $BasaltModels[$settings.Model].ReasoningDefault }
+        }
+    } finally {
+        [Console]::CursorVisible = $true
+    }
 
-    & basalt serve "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt" --port 9931 --kv int8 --max-context 262144 --max-running 1 --presence-penalty 1.5 --reasoning-effort low --force-call-on-reopen --vram-reserve-mib 256 @ServerArguments
+    # start
+    [IO.File]::WriteAllText($BasaltSettingsFile, ($settings | ConvertTo-Json -Compress) + "`n")
+    $sync = Start-ThreadJob -ScriptBlock ([scriptblock]::Create(${function:Sync-OpencodeConfig}))
+    try {
+        if ($settings.Watch -eq "on") { Watch-Basalt @args } else { Start-Basalt @args }
+    } finally {
+        $sync | Remove-Job -Force
+    }
 }
 
-# Starts basalt serving the Gemma 4 12B model.
-function Start-BasaltGemma {
-    param (
-        [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$ServerArguments
-    )
-
-    & basalt serve "D:/AI/geoffsym/gemma-4-12B-it-NVFP4-F8-basalt/Gemma-4-12B-it-NVFP4-F8.basalt" --port 9931 --kv fp8 --max-context 262144 --max-running 1 @ServerArguments
+function Get-BasaltSettings {
+    $settings = [PSCustomObject]@{ Model = @($BasaltModels.Keys)[0]; Reasoning = $null; Context = "256k"; Vision = "off"; Watch = "off" }
+    $saved = if (Test-Path $BasaltSettingsFile) { Get-Content $BasaltSettingsFile -Raw | ConvertFrom-Json }
+    foreach ($field in $BasaltOptions.Keys) {
+        if ($saved.$field -in (Get-BasaltOption -Settings $settings -Field $field)) { $settings.$field = $saved.$field }
+    }
+    if ($settings.Reasoning -notin (Get-BasaltOption -Settings $settings -Field Reasoning)) { $settings.Reasoning = $BasaltModels[$settings.Model].ReasoningDefault }
+    $settings
 }
 
-# Starts basalt serving Qwen4 35B A3B through Watch-Basalt.
-function Watch-BasaltQwen {
-    param (
-        [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$ServerArguments
-    )
-
-    Watch-Basalt -StartCommand Start-BasaltQwen @ServerArguments
-}
-
-# Runs a Start-Basalt* command and restarts it when the current request generates under 100 t/s.
-function Watch-Basalt {
+function Get-BasaltOption {
     param (
         [Parameter(Mandatory = $true)]
-        [string]$StartCommand,
-        [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$ServerArguments
+        [PSCustomObject]$Settings,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Field
     )
 
-    $command = "$StartCommand $($ServerArguments -join ' ')"
+    $options = $BasaltOptions[$Field]
+    if ($options -is [scriptblock]) { & $options $Settings } else { $options }
+}
+
+function Get-BasaltArguments {
+    param (
+        [Parameter(Mandatory = $true)]
+        [PSCustomObject]$Settings
+    )
+
+    $model = $BasaltModels[$Settings.Model]
+    $null = $Settings.Context -match "^(\d+)([kM])$"
+    $maxContext = [int]$Matches[1] * @{ k = 1024; M = 1048576 }[$Matches[2]]
+    $effort = $model.Reasoning[$Settings.Reasoning]
+    $reasoning = @(if ($effort) { "--reasoning-effort", $effort })
+    $vision = @(if ($Settings.Vision -eq "on") { "--vision", "dynamic" })
+    @("serve", $model.Path, "--port", "9931", "--max-running", "1", "--max-context", "$maxContext", "--vram-reserve-mib", "256", "--ram-reserve-mib", "4096", "--force-call-on-reopen") + $model.Arguments + $vision + $reasoning
+}
+
+function Start-Basalt {
+    $arguments = Get-BasaltArguments -Settings (Get-BasaltSettings)
+    & basalt @arguments @args
+}
+
+# Runs Start-Basalt and restarts it when the current request generates under 100 t/s.
+function Watch-Basalt {
+    $command = "Start-Basalt $($args -join ' ')"
     while ($true) {
         $server = Start-Process pwsh -ArgumentList "-NoLogo", "-Command", $command -NoNewWindow -PassThru
         while (-not $server.HasExited) {
@@ -154,6 +129,93 @@ function Watch-Basalt {
     }
 }
 
+function Sync-OpencodeConfig {
+    # wait for basalt
+    $health = $null
+    while (-not $health.loaded) {
+        Start-Sleep -Seconds 2
+        $health = try { Invoke-RestMethod "http://127.0.0.1:9931/health" -TimeoutSec 3 } catch { $null }
+    }
+
+    # load
+    $props = Invoke-RestMethod "http://127.0.0.1:9931/props" -TimeoutSec 3
+    $configFile = Join-Path $HOME ".config/opencode/opencode.json"
+    $config = Get-Content $configFile -Raw | ConvertFrom-Json -AsHashtable
+
+    # compute
+    $config.provider.basalt.models = [ordered]@{
+        ($health.model) = [ordered]@{
+            name       = $health.model
+            limit      = [ordered]@{ context = $health.max_context }
+            tool_call  = $props.chat_template_caps.supports_tool_calls
+            modalities = [ordered]@{ input = @("text") + @(if ($props.modalities.vision) { "image" }); output = @("text") }
+        }
+    }
+    if ($config.model -like "basalt/*") { $config.model = "basalt/$($health.model)" }
+
+    # save
+    [IO.File]::WriteAllText($configFile, (($config | ConvertTo-Json -Depth 20) -replace "`r`n", "`n") + "`n")
+    [Console]::WriteLine("opencode config: basalt/$($health.model) · context $($health.max_context) · vision $([bool]$props.modalities.vision)")
+}
+
+function Show-BasaltMemory {
+    # load
+    $metrics = try { Invoke-RestMethod "http://127.0.0.1:9931/metrics" -TimeoutSec 3 } catch { $null }
+    if (-not $metrics.engine.expert_total) {
+        Write-Error "basalt is not running on port 9931"
+        return
+    }
+    $engine = $metrics.engine
+    $hardware = $metrics.hardware
+    $gpu = $hardware.gpus[0]
+    $request = $metrics.requests | Select-Object -Last 1
+
+    # compute
+    $total = $engine.expert_total
+    $vramExperts = $engine.expert_slots
+    $ssdExperts = if ($engine.spill) { $engine.spill.experts } else { 0 }
+    $ramExperts = $total - $vramExperts - $ssdExperts
+    $ramExpertBytes = $engine.ram_experts_mib * 1MB
+    $tiers = @(
+        [PSCustomObject]@{ Tier = 'VRAM'; Experts = $vramExperts; Share = $vramExperts / $total; ExpertsBytes = $gpu.vram_parts.experts; OtherBytes = $gpu.vram_parts.other; KvBytes = $gpu.vram_parts.kv; UsedBytes = $gpu.mem_used; TotalBytes = $gpu.mem_total }
+        [PSCustomObject]@{ Tier = 'RAM'; Experts = $ramExperts; Share = $ramExperts / $total; ExpertsBytes = $ramExpertBytes; OtherBytes = $hardware.ram_used - $ramExpertBytes; KvBytes = $null; UsedBytes = $hardware.ram_used; TotalBytes = $hardware.ram_total }
+        [PSCustomObject]@{ Tier = 'SSD'; Experts = $ssdExperts; Share = $ssdExperts / $total; ExpertsBytes = if ($engine.spill) { $engine.spill.bytes } else { 0 }; OtherBytes = $null; KvBytes = $null; UsedBytes = $null; TotalBytes = $null }
+    )
+
+    # print
+    $culture = [cultureinfo]::CurrentCulture
+    [cultureinfo]::CurrentCulture = [cultureinfo]::InvariantCulture
+    try {
+        Write-Host ("`n{0} · {1} · KV {2} · {3}k context · {4}" -f $engine.model, $engine.quant, $engine.kv, ($engine.max_context / 1024), $metrics.live.state)
+        $tiers | Format-Table -AutoSize -Property Tier, Experts,
+            @{ Name = 'Share %'; Expression = { $_.Share * 100 }; FormatString = '0.0' },
+            @{ Name = 'Experts GiB'; Expression = { $_.ExpertsBytes / 1GB }; FormatString = '0.0' },
+            @{ Name = 'Other GiB'; Expression = { if ($null -ne $_.OtherBytes) { $_.OtherBytes / 1GB } }; FormatString = '0.0' },
+            @{ Name = 'KV GiB'; Expression = { if ($null -ne $_.KvBytes) { $_.KvBytes / 1GB } }; FormatString = '0.0' },
+            @{ Name = 'Used GiB'; Expression = { if ($null -ne $_.UsedBytes) { $_.UsedBytes / 1GB } }; FormatString = '0.0' },
+            @{ Name = 'Total GiB'; Expression = { if ($null -ne $_.TotalBytes) { $_.TotalBytes / 1GB } }; FormatString = '0.0' } | Out-Host
+
+        if (-not $request) {
+            Write-Host "Last request: none yet`n"
+            return
+        }
+
+        Write-Host "Last request"
+        $request | Format-Table -AutoSize -Property @{ Name = 'Prompt'; Expression = { $_.prompt_tokens } },
+            @{ Name = 'New'; Expression = { $_.prompt_tokens - $_.reused } },
+            @{ Name = 'Prefill t/s'; Expression = { if ($_.prompt_ms -gt 0) { ($_.prompt_tokens - $_.reused) / $_.prompt_ms * 1000 } }; FormatString = '0' },
+            @{ Name = 'Output'; Expression = { $_.output_tokens } },
+            @{ Name = 'Decode t/s'; Expression = { $_.decode_tok_s }; FormatString = '0' },
+            @{ Name = 'Draft %'; Expression = { if ($_.drafts_offered -gt 0) { $_.drafts_accepted / $_.drafts_offered * 100 } }; FormatString = '0' },
+            @{ Name = 'Hit %'; Expression = { [double]$_.hit_rate * 100 }; FormatString = '0.0' },
+            @{ Name = 'PCIe %'; Expression = { [double]$_.pcie_share * 100 }; FormatString = '0.0' },
+            @{ Name = 'SSD %'; Expression = { [double]$_.ssd_share * 100 }; FormatString = '0.0' },
+            @{ Name = 'Total s'; Expression = { $_.duration_s }; FormatString = '0.0' } | Out-Host
+    } finally {
+        [cultureinfo]::CurrentCulture = $culture
+    }
+}
+
 function Remove-OpencodeSession {
     while ($true) {
         $sessions = (opencode api GET "/api/session?limit=1000" | ConvertFrom-Json).data | Where-Object { -not $_.parentID }
@@ -162,464 +224,6 @@ function Remove-OpencodeSession {
         foreach ($session in $sessions) {
             opencode session delete $session.id
             if ($LASTEXITCODE -ne 0) { throw "opencode session delete failed: $($session.id)" }
-        }
-    }
-}
-
-# Lists the models under Z:\apps\ai with their metadata.
-function Show-AiModel {
-    param (
-        [Parameter(Mandatory = $false, Position = 0)]
-        [string]$Name
-    )
-
-    $modelRoot = "Z:/apps/ai"
-    $ggufQuantPattern = "(?i)[-._](I?Q\d+(_[A-Z0-9]+)*|MXFP4(_MOE)?|BF16|F16|F32)$"
-    $ct2QuantPattern = "(?i)ct2-(\w+)$"
-    $paramsPattern = "(?i)(?<![a-z\d])(\d+(\.\d+)?[BM])(?![a-z])"
-    $vramGB = [math]::Round((Get-GpuMemory).Total / 1GB, 1)
-    $typeOrder = @("llm", "llm + vision", "mtp draft", "translation", "speech", "embedding", "reranker", "image", "upscaler", "metric", "*", "unknown", "downloading")
-
-    # model families
-    $families = @(
-        [PSCustomObject]@{ Name = "Qwen-Image";       Type = "image";       Pattern = "qwen[-_]image" }
-        [PSCustomObject]@{ Name = "Qwen";             Type = $null;         Pattern = "qwen" }
-        [PSCustomObject]@{ Name = "Gemma";            Type = $null;         Pattern = "gemma" }
-        [PSCustomObject]@{ Name = "Mistral";          Type = $null;         Pattern = "mistral|magistral|ministral|devstral|codestral|pixtral|mixtral" }
-        [PSCustomObject]@{ Name = "gpt-oss";          Type = $null;         Pattern = "gpt[-_]?oss" }
-        [PSCustomObject]@{ Name = "Nemotron";         Type = $null;         Pattern = "nemotron" }
-        [PSCustomObject]@{ Name = "Kimi";             Type = $null;         Pattern = "kimi|moonlight" }
-        [PSCustomObject]@{ Name = "DeepSeek";         Type = $null;         Pattern = "deepseek" }
-        [PSCustomObject]@{ Name = "GLM";              Type = $null;         Pattern = "glm" }
-        [PSCustomObject]@{ Name = "MiniMax";          Type = $null;         Pattern = "minimax" }
-        [PSCustomObject]@{ Name = "Cohere";           Type = $null;         Pattern = "aya|command[-_]?r|c4ai|cohere" }
-        [PSCustomObject]@{ Name = "ERNIE";            Type = $null;         Pattern = "ernie" }
-        [PSCustomObject]@{ Name = "Hunyuan";          Type = $null;         Pattern = "hunyuan|hy[-_]mt|hy_v\d" }
-        [PSCustomObject]@{ Name = "Phi";              Type = $null;         Pattern = "(?<![a-z])phi" }
-        [PSCustomObject]@{ Name = "Granite";          Type = $null;         Pattern = "granite" }
-        [PSCustomObject]@{ Name = "OLMo";             Type = $null;         Pattern = "olmo" }
-        [PSCustomObject]@{ Name = "SmolLM";           Type = $null;         Pattern = "smollm" }
-        [PSCustomObject]@{ Name = "LFM";              Type = $null;         Pattern = "(?<![a-z])lfm" }
-        [PSCustomObject]@{ Name = "EXAONE";           Type = $null;         Pattern = "exaone" }
-        [PSCustomObject]@{ Name = "Falcon";           Type = $null;         Pattern = "falcon" }
-        [PSCustomObject]@{ Name = "InternLM";         Type = $null;         Pattern = "intern" }
-        [PSCustomObject]@{ Name = "Seed";             Type = $null;         Pattern = "seed[-_]oss" }
-        [PSCustomObject]@{ Name = "Llama";            Type = $null;         Pattern = "llama" }
-        [PSCustomObject]@{ Name = "NLLB";             Type = "translation"; Pattern = "nllb|m2m_100" }
-        [PSCustomObject]@{ Name = "MADLAD";           Type = "translation"; Pattern = "madlad" }
-        [PSCustomObject]@{ Name = "Opus-MT";          Type = "translation"; Pattern = "opus[-_]mt|marian" }
-        [PSCustomObject]@{ Name = "Seamless";         Type = "translation"; Pattern = "seamless" }
-        [PSCustomObject]@{ Name = "Whisper";          Type = "speech";      Pattern = "whisper" }
-        [PSCustomObject]@{ Name = "COMET";            Type = $null;         Pattern = "comet" }
-        [PSCustomObject]@{ Name = "BGE";              Type = $null;         Pattern = "bge" }
-        [PSCustomObject]@{ Name = "mxbai";            Type = $null;         Pattern = "mxbai" }
-        [PSCustomObject]@{ Name = "Jina";             Type = $null;         Pattern = "jina" }
-        [PSCustomObject]@{ Name = "Nomic";            Type = $null;         Pattern = "nomic" }
-        [PSCustomObject]@{ Name = "E5";               Type = $null;         Pattern = "(?<![a-z])e5[-_]" }
-        [PSCustomObject]@{ Name = "GTE";              Type = $null;         Pattern = "(?<![a-z])gte[-_]" }
-        [PSCustomObject]@{ Name = "XLM-R";            Type = $null;         Pattern = "xlm[-_]roberta" }
-        [PSCustomObject]@{ Name = "BERT";             Type = $null;         Pattern = "bert" }
-        [PSCustomObject]@{ Name = "Z-Image";          Type = "image";       Pattern = "z[-_]image" }
-        [PSCustomObject]@{ Name = "FLUX";             Type = "image";       Pattern = "flux" }
-        [PSCustomObject]@{ Name = "Stable Diffusion"; Type = "image";       Pattern = "stable[-_]diffusion|sdxl|(?<![a-z])sd[-_]?(1\.5|2|3)" }
-        [PSCustomObject]@{ Name = "ESRGAN";           Type = "upscaler";    Pattern = "esrgan" }
-        [PSCustomObject]@{ Name = "Other";            Type = $null;         Pattern = "." }
-    )
-
-    # gguf value reader for the $reader of the file being read
-    $readScalar = {
-        param ([uint32]$type)
-        switch ($type) {
-            0 { $reader.ReadByte() }
-            1 { $reader.ReadSByte() }
-            2 { $reader.ReadUInt16() }
-            3 { $reader.ReadInt16() }
-            4 { $reader.ReadUInt32() }
-            5 { $reader.ReadInt32() }
-            6 { $reader.ReadSingle() }
-            7 { $reader.ReadBoolean() }
-            8 { [System.Text.Encoding]::UTF8.GetString($reader.ReadBytes([int]$reader.ReadUInt64())) }
-            10 { $reader.ReadUInt64() }
-            11 { $reader.ReadInt64() }
-            12 { $reader.ReadDouble() }
-        }
-    }
-
-    # repos: <uploader>/<repo>, skipping the hf cache folders
-    $repos = Get-ChildItem -LiteralPath $modelRoot -Directory |
-        Where-Object Name -notin "hub", "xet" |
-        Get-ChildItem -Directory |
-        Where-Object { -not $Name -or "$($_.Parent.Name)/$($_.Name)" -like "*$Name*" }
-
-    $models = foreach ($repo in $repos) {
-        $files = @(Get-ChildItem -LiteralPath $repo.FullName -Recurse -File | Where-Object FullName -notmatch "\\\.cache\\")
-        $incomplete = @(Get-ChildItem -LiteralPath (Join-Path $repo.FullName ".cache\huggingface\download") -Filter "*.incomplete" -File -ErrorAction SilentlyContinue | Where-Object Length -gt 0)
-        $readme = $files | Where-Object Name -eq "README.md" | Select-Object -First 1
-        $readme = if ($readme) { Get-Content -LiteralPath $readme.FullName -Raw }
-        $config = $files | Where-Object { $_.Name -eq "config.json" -and $_.DirectoryName -eq $repo.FullName }
-        $config = if ($config) { Get-Content -LiteralPath $config.FullName -Raw }
-        $hparams = $files | Where-Object Name -eq "hparams.yaml" | Select-Object -First 1
-        $hparams = if ($hparams) { Get-Content -LiteralPath $hparams.FullName -Raw }
-
-        if ($incomplete) {
-            [PSCustomObject]@{
-                Model     = $repo.Name
-                Repo      = "$($repo.Parent.Name)/$($repo.Name)"
-                Format    = "incomplete"
-                Type      = "downloading"
-                Size      = ($incomplete | Measure-Object Length -Sum).Sum
-            }
-        }
-
-        # gguf: one row per model file, read from the header up to the tokenizer block
-        $ggufs = @($files | Where-Object Extension -eq ".gguf")
-        $vision = @($ggufs | Where-Object Name -like "mmproj-*").Count -gt 0
-        foreach ($group in $ggufs | Where-Object Name -notlike "mmproj-*" | Group-Object { $_.FullName -replace "-\d{5}-of-\d{5}\.gguf$", ".gguf" }) {
-            $file = $group.Group | Sort-Object Name | Select-Object -First 1
-            $stem = [System.IO.Path]::GetFileNameWithoutExtension($group.Name)
-
-            $values = @{}
-            $stream = [System.IO.File]::OpenRead($file.FullName)
-            try {
-                $reader = [System.IO.BinaryReader]::new($stream)
-                $null = $reader.ReadBytes(16)
-                $count = $reader.ReadUInt64()
-                for ($i = 0; $i -lt $count; $i++) {
-                    $key = & $readScalar 8
-                    if ($key.StartsWith("tokenizer.")) {
-                        break
-                    }
-                    $type = $reader.ReadUInt32()
-                    if ($type -ne 9) {
-                        $values[$key] = & $readScalar $type
-                        continue
-                    }
-                    $itemType = $reader.ReadUInt32()
-                    $itemCount = $reader.ReadUInt64()
-                    for ($j = 0; $j -lt $itemCount; $j++) {
-                        $null = & $readScalar $itemType
-                    }
-                }
-            } finally {
-                $stream.Dispose()
-            }
-
-            $architecture = $values["general.architecture"]
-            $encoder = $values["$architecture.attention.causal"] -eq $false
-            [PSCustomObject]@{
-                Model     = $stem -replace $ggufQuantPattern, "" -replace "^[^_]{2,}_(?=[^_]+$)", ""
-                Repo      = "$($repo.Parent.Name)/$($repo.Name)"
-                Format    = "gguf"
-                Type      = if (-not $architecture) {
-                    $null
-                } elseif ($file.Name -like "mtp-*" -or $architecture -like "*-assistant") {
-                    "mtp draft"
-                } elseif ($encoder -and $stem -match "rerank") {
-                    "reranker"
-                } elseif ($encoder) {
-                    "embedding"
-                } elseif ($vision) {
-                    "llm + vision"
-                } else {
-                    "llm"
-                }
-                Arch      = $architecture
-                Params    = if ($values["general.size_label"] -match "\d") {
-                    $values["general.size_label"]
-                } elseif ($stem -match $paramsPattern) {
-                    $Matches[1].ToUpper()
-                } elseif ($values["general.base_model.0.name"] -match $paramsPattern) {
-                    $Matches[1].ToUpper()
-                }
-                Quant     = if ($stem -match $ggufQuantPattern) { $Matches[1] }
-                Context   = $values["$architecture.context_length"]
-                Size      = ($group.Group | Measure-Object Length -Sum).Sum
-            }
-        }
-        if ($ggufs) {
-            continue
-        }
-
-        # other formats: one row per repo, from its name, config.json, README and hparams.yaml
-        $format = if ($files.Name -contains "model.bin") {
-            "ct2"
-        } elseif ($files.Extension -contains ".safetensors") {
-            "safetensors"
-        } elseif ($hparams) {
-            "comet"
-        } elseif ($config) {
-            "no weights"
-        }
-        if (-not $format) {
-            continue
-        }
-        [PSCustomObject]@{
-            Model     = $repo.Name -replace "(?i)-ct2-.*$", ""
-            Repo      = "$($repo.Parent.Name)/$($repo.Name)"
-            Format    = $format
-            Type      = if ($readme -match "(?m)^pipeline_tag:\s*(\S+)" -and $format -ne "comet") {
-                $Matches[1]
-            } elseif ($format -eq "comet") {
-                "metric"
-            } elseif ($config -match '"architectures"\s*:\s*\[\s*"\w+For(MaskedLM|CausalLM|SequenceClassification)"') {
-                @{ MaskedLM = "fill-mask"; CausalLM = "text-generation"; SequenceClassification = "text-classification" }[$Matches[1]]
-            }
-            Arch      = if ($hparams -match "(?m)^pretrained_model:\s*(\S+)") {
-                $Matches[1]
-            } elseif ($config -match '"model_type"\s*:\s*"([^"]+)"') {
-                $Matches[1]
-            }
-            Params    = if ($repo.Name -match $paramsPattern) { $Matches[1].ToUpper() }
-            Quant     = if ($repo.Name -match $ct2QuantPattern) {
-                $Matches[1]
-            } elseif ($config -match '"(?:torch_)?dtype"\s*:\s*"([^"]+)"') {
-                $Matches[1]
-            }
-            Context   = if ($config -match '"max_position_embeddings"\s*:\s*(\d+)') { [int]$Matches[1] }
-            Size      = ($files | Measure-Object Length -Sum).Sum
-        }
-    }
-    $models = @(
-        $models |
-            ForEach-Object {
-                $model = $_
-                $family = $families | Where-Object { "$($model.Model) $($model.Arch)" -match $_.Pattern } | Select-Object -First 1
-                $model | Add-Member -NotePropertyName Family -NotePropertyValue $family.Name
-                if (-not $model.Type) {
-                    $model.Type = if ($family.Type) {
-                        $family.Type
-                    } else {
-                        "unknown"
-                    }
-                }
-                $model
-            } |
-            Sort-Object {
-                    $index = $typeOrder.IndexOf("$($_.Type)")
-                    if ($index -lt 0) {
-                        $typeOrder.IndexOf("*")
-                    } else {
-                        $index
-                    }
-                },
-                Type,
-                { $_.Family -eq "Other" },
-                Family,
-                { [regex]::Replace($_.Model, "\d+", { $args[0].Value.PadLeft(10, "0") }) }
-    )
-    if ($models.Count -eq 0) {
-        Write-Error "No models found in $modelRoot"
-        return
-    }
-
-    # rows: display text per model
-    $culture = [cultureinfo]::InvariantCulture
-    $formatSize = {
-        param ([double]$bytes)
-        if ($bytes -ge 1GB) {
-            [string]::Format($culture, "{0:0.0} GB", $bytes / 1GB)
-        } else {
-            [string]::Format($culture, "{0:0} MB", $bytes / 1MB)
-        }
-    }
-    $rows = foreach ($model in $models) {
-        [PSCustomObject]@{
-            Type      = $model.Type
-            Family    = $model.Family
-            Model     = $model.Model
-            Params    = "$($model.Params)" -replace "\.0(?=[KMBT])", ""
-            Quant     = "$($model.Quant)"
-            Context   = if ($model.Context -ge 1048576) {
-                "{0}M" -f [math]::Round($model.Context / 1048576)
-            } elseif ($model.Context -ge 1024) {
-                "{0}K" -f [math]::Round($model.Context / 1024)
-            } else {
-                "$($model.Context)"
-            }
-            Size      = & $formatSize $model.Size
-            Repo      = $model.Repo
-            Bytes     = $model.Size
-            SizeStyle = if ($model.Format -in "incomplete", "no weights") {
-                $PSStyle.Foreground.White
-            } elseif ($model.Size / 1GB + 2 -le $vramGB) {
-                $PSStyle.Foreground.Green
-            } elseif ($model.Size / 1GB -le $vramGB) {
-                $PSStyle.Foreground.Yellow
-            } else {
-                $PSStyle.Foreground.BrightRed
-            }
-        }
-    }
-
-    # styles
-    $reset = $PSStyle.Reset
-    $titleStyle = $PSStyle.Bold + $PSStyle.Foreground.BrightCyan
-    $frameStyle = $PSStyle.Foreground.Cyan
-    $headerStyle = $PSStyle.Foreground.FromRgb(0x808080)
-
-    # columns: width from the longest value
-    $columns = @(
-        [PSCustomObject]@{ Name = "Family";  Alignment = "Left";  Style = $PSStyle.Bold + $PSStyle.Foreground.BrightMagenta }
-        [PSCustomObject]@{ Name = "Model";   Alignment = "Left";  Style = $PSStyle.Foreground.BrightWhite }
-        [PSCustomObject]@{ Name = "Params";  Alignment = "Right"; Style = $PSStyle.Foreground.White }
-        [PSCustomObject]@{ Name = "Quant";   Alignment = "Left";  Style = $PSStyle.Foreground.White }
-        [PSCustomObject]@{ Name = "Context"; Alignment = "Right"; Style = $PSStyle.Foreground.White }
-        [PSCustomObject]@{ Name = "Size";    Alignment = "Right"; Style = $null }
-        [PSCustomObject]@{ Name = "Repo";    Alignment = "Left";  Style = $PSStyle.Foreground.FromRgb(0xA0A0A0) }
-    )
-    foreach ($column in $columns) {
-        $longest = ($rows | ForEach-Object { "$($_.($column.Name))".Length } | Measure-Object -Maximum).Maximum
-        $column | Add-Member -NotePropertyName Width -NotePropertyValue ([math]::Max($column.Name.Length, $longest))
-    }
-    $formatCell = {
-        param ([PSCustomObject]$column, [string]$text, [string]$style)
-        $padding = " " * ($column.Width - $text.Length)
-        if ($column.Alignment -eq "Right") {
-            "$padding$style$text$reset"
-        } else {
-            "$style$text$reset$padding"
-        }
-    }
-    $ruleWidth = ($columns | Measure-Object Width -Sum).Sum + 2 * ($columns.Count - 1)
-
-    # sections: one per type, labels only on columns with data
-    foreach ($type in $rows.Type | Select-Object -Unique) {
-        $sectionRows = @($rows | Where-Object Type -eq $type)
-        $header = ($columns | ForEach-Object {
-            $label = if ($sectionRows.($_.Name) -join "") { $_.Name } else { "" }
-            & $formatCell $_ $label $headerStyle
-        }) -join "  "
-        $noun = if ($sectionRows.Count -eq 1) { "model" } else { "models" }
-        $sectionSize = & $formatSize ($sectionRows | Measure-Object Bytes -Sum).Sum
-
-        Write-Host ""
-        Write-Host "  $titleStyle$($type.ToUpper())$reset$frameStyle · $($sectionRows.Count) $noun · $sectionSize$reset"
-        Write-Host "  $frameStyle$("─" * $ruleWidth)$reset"
-        Write-Host "  $($header.TrimEnd())"
-
-        for ($i = 0; $i -lt $sectionRows.Count; $i++) {
-            $row = $sectionRows[$i]
-            $cells = foreach ($column in $columns) {
-                $text = "$($row.($column.Name))"
-                if ($column.Name -eq "Family" -and $i -gt 0 -and $row.Family -eq $sectionRows[$i - 1].Family) {
-                    $text = ""
-                }
-                $style = if ($column.Name -eq "Size") {
-                    $row.SizeStyle
-                } else {
-                    $column.Style
-                }
-                & $formatCell $column $text $style
-            }
-            Write-Host "  $(($cells -join "  ").TrimEnd())"
-        }
-    }
-
-    # totals
-    $total = & $formatSize ($models | Measure-Object Size -Sum).Sum
-    $count = @($models | Where-Object Format -ne "incomplete").Count
-    Write-Host ""
-    Write-Host ([string]::Format($culture, "  {0}{1} models · {2} · {3:0.0} GB VRAM{4}", $frameStyle, $count, $total, $vramGB, $reset))
-}
-
-# Prints total, used, reserved and free GPU memory and the dedicated memory each process holds.
-function Show-GpuUsage {
-    $memory = Get-GpuMemory
-    $usedRatio = $memory.Used / $memory.Total
-    $reservedRatio = $memory.Reserved / $memory.Total
-    $freeRatio = $memory.Free / $memory.Total
-
-    # virtual display adapters also report counters, with 0 bytes in use
-    $adapter = (Get-Counter '\GPU Adapter Memory(*)\Dedicated Usage').CounterSamples |
-        Sort-Object CookedValue -Descending |
-        Select-Object -First 1
-    $processes = (Get-Counter '\GPU Process Memory(*)\Dedicated Usage').CounterSamples |
-        Where-Object { $_.InstanceName -like "*_$($adapter.InstanceName)" -and $_.CookedValue -gt 0 } |
-        Group-Object { [int]($_.InstanceName -replace '^pid_(\d+)_.*$', '$1') } |
-        ForEach-Object {
-            $process = Get-Process -Id $_.Name -ErrorAction SilentlyContinue
-            $bytes = ($_.Group | Measure-Object CookedValue -Sum).Sum
-            [PSCustomObject]@{
-                PID         = [int]$_.Name
-                Process     = if ($process) {
-                    $process.ProcessName
-                } else {
-                    "(exited)"
-                }
-                "Used (MB)" = [long][math]::Round($bytes / 1MB)
-                "Of total"  = $bytes / $memory.Total
-            }
-        } |
-        Sort-Object "Used (MB)" -Descending
-
-    # summary
-    $barWidth = 40
-    $barUsed = [int][math]::Round($usedRatio * $barWidth)
-    $barReserved = [int][math]::Round($reservedRatio * $barWidth)
-    $barColor = if ($usedRatio -lt 0.6) {
-        "Green"
-    } elseif ($usedRatio -lt 0.85) {
-        "Yellow"
-    } else {
-        "Red"
-    }
-    Write-Host ""
-    Write-Host "  $($memory.Name)"
-    Write-Host "  [" -NoNewline
-    Write-Host ("█" * $barUsed) -ForegroundColor $barColor -NoNewline
-    Write-Host ("▓" * $barReserved) -ForegroundColor DarkGray -NoNewline
-    Write-Host ("░" * ($barWidth - $barUsed - $barReserved)) -ForegroundColor DarkGray -NoNewline
-    Write-Host "]"
-    Write-Host ("  Total     {0,6:N1} GB" -f ($memory.Total / 1GB))
-    Write-Host ("  Used      {0,6:N1} GB  {1,6:P1}" -f ($memory.Used / 1GB), $usedRatio) -ForegroundColor $barColor
-    Write-Host ("  Reserved  {0,6:N1} GB  {1,6:P1}" -f ($memory.Reserved / 1GB), $reservedRatio) -ForegroundColor DarkGray
-    Write-Host ("  Free      {0,6:N1} GB  {1,6:P1}" -f ($memory.Free / 1GB), $freeRatio)
-
-    # processes
-    $processes |
-        Format-Table PID, Process, "Used (MB)",
-            @{ Name = "Of total"; Expression = { $_."Of total" }; FormatString = "P1"; Alignment = "Right" },
-            @{ Name = "Usage"; Expression = {
-                $eighths = [int][math]::Round($_."Of total" * 20 * 8)
-                $partial = if ($eighths % 8 -gt 0) { "▏▎▍▌▋▊▉"[$eighths % 8 - 1] } else { "" }
-                (("█" * [math]::Floor($eighths / 8)) + $partial).PadRight(20, "░")
-            } } -AutoSize |
-        Out-Host
-    Write-Host "  Memory shared between processes is counted for each of them, so the rows can add up to more than Used."
-}
-
-# Kills apps that hold GPU VRAM so more is free for llama-server.
-function Stop-GpuApp {
-    foreach ($app in $GpuApps) {
-        if (Get-Process -Name $app.Process -ErrorAction SilentlyContinue) {
-            Write-Host "Killing: $($app.Process)"
-            taskkill /F /IM "$($app.Process).exe" | Out-Null
-        }
-    }
-}
-
-# Starts the apps from $GpuApps that have Restore = $true.
-function Start-GpuApp {
-    foreach ($app in $GpuApps | Where-Object Restore) {
-        if (-not (Get-Process -Name $app.Process -ErrorAction SilentlyContinue)) {
-            Write-Host "Starting: $($app.Process)"
-            Start-Process $app.Start
-        }
-    }
-}
-
-# Stops services and kills apps that hold RAM so more is free for llama-server.
-function Stop-MemApp {
-    foreach ($service in Get-Service -Name $MemServices -ErrorAction SilentlyContinue | Where-Object Status -eq "Running") {
-        Write-Host "Stopping: $($service.Name)"
-        Stop-Service -InputObject $service -Force
-    }
-
-    foreach ($app in $MemApps) {
-        $processes = Get-Process -Name $app -ErrorAction SilentlyContinue
-        if ($processes) {
-            Write-Host "Killing: $app"
-            $processes | Stop-Process -Force
         }
     }
 }
@@ -637,27 +241,11 @@ function Start-AiMode {
 }
 
 function Start-Conhost {
-    $background = "'{0}]11;rgb:ff/ff/ff{1}{0}]10;rgb:00/00/00{1}' -f [char]27,[char]7"
+    $background = "'{0}]11;rgb:e4/e1/d8{1}{0}]10;rgb:2b/2b/2b{1}' -f [char]27,[char]7"
     $tokens = "Set-PSReadLineOption -Colors @{Default='Black';Command='DarkBlue';Number='DarkMagenta';Member='Black';Type='DarkCyan';Variable='DarkGreen';Keyword='DarkGreen';Emphasis='DarkCyan';ContinuationPrompt='Black';InlinePrediction='DarkGray'}"
 
     1..4 | ForEach-Object {
         Start-Process conhost.exe -ArgumentList "pwsh.exe -NoLogo -NoExit -Command $background; $tokens"
-    }
-}
-
-# Returns the name and the total, reserved, used and free memory in bytes of the NVIDIA GPU.
-function Get-GpuMemory {
-    $output = nvidia-smi --query-gpu=name,memory.total,memory.reserved,memory.used,memory.free --format=csv,noheader,nounits
-    if ($LASTEXITCODE -ne 0) {
-        throw "nvidia-smi failed with exit code $LASTEXITCODE"
-    }
-    $fields = ($output | Select-Object -First 1) -split ',\s*'
-    [PSCustomObject]@{
-        Name     = $fields[0]
-        Total    = [long]$fields[1] * 1MB
-        Reserved = [long]$fields[2] * 1MB
-        Used     = [long]$fields[3] * 1MB
-        Free     = [long]$fields[4] * 1MB
     }
 }
 
@@ -730,16 +318,16 @@ class LlamaJob {
         if ($this.Timed) {
             $totalMs = $this.PromptMs + $this.GenerationMs
             $draft = if ($null -ne $this.DraftAcceptance) { [string]::Format($culture, 'draft {0,4:0%}', $this.DraftAcceptance) } else { ' ' * 10 }
-            $summary += [string]::Format($culture, ' │ prompt {0,6:N0} tks {1,5:0.0} s ({2,3:0%}) {3,6:N0} t/s',
+            $summary += [string]::Format($culture, ' │ prompt {0,7:N0} tks {1,5:0.0} s ({2,3:0%}) {3,6:N0} t/s',
                 $this.PromptTokens, ($this.PromptMs / 1000), ($this.PromptMs / $totalMs), ($this.PromptTokens / $this.PromptMs * 1000))
-            $summary += [string]::Format($culture, ' │ answer {0,5:N0} tks {1,5:0.0} s ({2,3:0%}) {3,4:N0} t/s  {4}',
+            $summary += [string]::Format($culture, ' │ answer {0,6:N0} tks {1,5:0.0} s ({2,3:0%}) {3,4:N0} t/s  {4}',
                 $this.GenerationTokens, ($this.GenerationMs / 1000), ($this.GenerationMs / $totalMs), $this.GenerationSpeed, $draft)
             $totalTokens = $this.PromptTokens + $this.GenerationTokens
-            $summary += [string]::Format($culture, ' │ total {0,6:N0} tks {1,5:0.0} s {2:N0} t/s',
+            $summary += [string]::Format($culture, ' │ total {0,7:N0} tks {1,5:0.0} s {2:N0} t/s',
                 $totalTokens, ($totalMs / 1000), ($totalTokens / $totalMs * 1000))
         }
         else {
-            $summary += [string]::Format($culture, ' │ prompt {0,6:N0} tks {1,5:0.0} s {2,6:N0} t/s',
+            $summary += [string]::Format($culture, ' │ prompt {0,7:N0} tks {1,5:0.0} s {2,6:N0} t/s',
                 $this.PromptTokens, ($this.PromptMs / 1000), ($this.PromptTokens / $this.PromptMs * 1000))
         }
         if ($this.Truncated) {
@@ -749,8 +337,72 @@ class LlamaJob {
     }
 }
 
-# Replaces llama-server's info, warning and debug lines with one timing line per finished request: tks just llama, or llama-server ... 2>&1 | tks
-function Measure-LlamaRequest {
+class BasaltRequest {
+    [string]$Id
+    [int]$Slot
+    [double]$Time
+    [double]$DurationS
+    [string]$Finish
+    [int]$PromptTokens
+    [int]$ReusedTokens
+    [double]$PromptMs
+    [int]$OutputTokens
+    [double]$DecodeSpeed
+    [int]$DraftsOffered
+    [int]$DraftsAccepted
+
+    static [BasaltRequest] FromMetrics([PSCustomObject]$request) {
+        return [BasaltRequest]@{
+            Id             = $request.id
+            Slot           = $request.slot
+            Time           = $request.time
+            DurationS      = $request.duration_s
+            Finish         = $request.finish
+            PromptTokens   = $request.prompt_tokens
+            ReusedTokens   = $request.reused
+            PromptMs       = $request.prompt_ms
+            OutputTokens   = $request.output_tokens
+            DecodeSpeed    = $request.decode_tok_s
+            DraftsOffered  = $request.drafts_offered
+            DraftsAccepted = $request.drafts_accepted
+        }
+    }
+
+    [string] ToSummary() {
+        $culture = [cultureinfo]::InvariantCulture
+        $newTokens = $this.PromptTokens - $this.ReusedTokens
+        $prefillSpeed = if ($this.PromptMs -gt 0) { $newTokens / $this.PromptMs * 1000 } else { 0 }
+        $decodeS = if ($this.DecodeSpeed -gt 0) { $this.OutputTokens / $this.DecodeSpeed } else { 0 }
+        $draft = if ($this.DraftsOffered -gt 0) { [string]::Format($culture, 'draft {0,4:0%}', $this.DraftsAccepted / $this.DraftsOffered) } else { ' ' * 10 }
+
+        $summary = [string]::Format($culture, '{0:HH:mm:ss} │ slot {1,2}  {2,7}', (Get-Date), $this.Slot, $this.Id)
+        $summary += [string]::Format($culture, ' │ prompt {0,7:N0} tks {1,6:N0} new {2,5:0.0} s {3,6:N0} t/s',
+            $this.PromptTokens, $newTokens, ($this.PromptMs / 1000), $prefillSpeed)
+        $summary += [string]::Format($culture, ' │ answer {0,6:N0} tks {1,5:0.0} s {2,4:N0} t/s  {3}',
+            $this.OutputTokens, $decodeS, $this.DecodeSpeed, $draft)
+        $summary += [string]::Format($culture, ' │ total {0,5:0.0} s', $this.DurationS)
+        if ($this.Finish -ne 'stop') {
+            $summary += " │ $($this.Finish)"
+        }
+        return $summary
+    }
+}
+
+class BasaltServer {
+    [double]$LastRequestTime = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000
+
+    [BasaltRequest[]] TakeFinishedRequests() {
+        $metrics = try { Invoke-RestMethod "http://127.0.0.1:9931/metrics" -TimeoutSec 3 } catch { $null }
+        $requests = @($metrics.requests | Where-Object time -gt $this.LastRequestTime | Sort-Object time | ForEach-Object { [BasaltRequest]::FromMetrics($_) })
+        if ($requests) {
+            $this.LastRequestTime = $requests[-1].Time
+        }
+        return $requests
+    }
+}
+
+# Prints one timing line per finished llama-server or basalt request: tks just llama, tks qwen, llama-server ... 2>&1 | tks, or tks beside a running basalt
+function Measure-LlmRequest {
     begin {
         $jobs = @{}
     }
@@ -763,7 +415,7 @@ function Measure-LlamaRequest {
         $text = "$_"
         $slotLine = [LlamaSlotLine]::Parse($text)
         if (-not $slotLine) {
-            if ($text -notmatch '^(?:[\d.]+\s+)?[IWD] ') {
+            if ($text -notmatch '^(?:[\d.]+\s+)?[IWD] ' -and $text -notmatch '^\[server\] (?:live \||s[\d?]+ +(?:read|done) |thinking |images=|answer now:|the answer ended inside a quote|the model ended while thinking|req )') {
                 Write-Host $text
             }
             return
@@ -782,11 +434,54 @@ function Measure-LlamaRequest {
     }
 
     end {
-        if (-not $args) {
+        if ($MyInvocation.ExpectingInput) {
             return
         }
-        $command = $args[0]
-        $arguments = @($args | Select-Object -Skip 1)
-        & $command @arguments 2>&1 | Measure-LlamaRequest
+
+        # checks
+        if (-not $args -and -not (Get-Process -Name basalt -ErrorAction SilentlyContinue)) {
+            if (Get-Process -Name llama-server -ErrorAction SilentlyContinue) {
+                Write-Error "llama-server output must go through tks: tks just llama, or llama-server ... 2>&1 | tks"
+            } else {
+                Write-Error "No basalt or llama-server running"
+            }
+            return
+        }
+
+        # start server
+        $lines = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
+        $server = if ($args) {
+            Start-ThreadJob -ArgumentList "$args", $lines -ScriptBlock {
+                param ([string]$command, [System.Collections.Concurrent.ConcurrentQueue[string]]$lines)
+                pwsh -NoLogo -Command $command 2>&1 | ForEach-Object { $lines.Enqueue("$_") }
+            }
+        }
+        $llama = { Measure-LlmRequest }.GetSteppablePipeline()
+        $llama.Begin($true)
+        $basalt = [BasaltServer]::new()
+
+        # follow
+        try {
+            do {
+                Start-Sleep -Milliseconds 500
+                $running = -not $server -or $server.State -eq "Running"
+
+                $line = $null
+                while ($lines.TryDequeue([ref]$line)) {
+                    $llama.Process($line)
+                }
+
+                if (Get-Process -Name basalt -ErrorAction SilentlyContinue) {
+                    foreach ($request in $basalt.TakeFinishedRequests()) {
+                        Write-Host $request.ToSummary()
+                    }
+                }
+            } while ($running)
+        } finally {
+            $llama.Dispose()
+            if ($server) {
+                $server | Remove-Job -Force
+            }
+        }
     }
 }

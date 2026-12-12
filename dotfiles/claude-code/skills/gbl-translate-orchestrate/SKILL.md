@@ -1,11 +1,11 @@
 ---
-name: din-translate-orchestrate
-description: Translate every pending movie or episode under a folder to Brazilian Portuguese, one subagent at a time, each running the din-translate skill. Use when asked to translate a queue, a batch, a collection, a season or all pending videos with Claude.
+name: gbl-translate-orchestrate
+description: Translate every pending movie or episode under a folder to Brazilian Portuguese, one subagent at a time, each running the gbl-translate skill. Use when asked to translate a queue, a batch, a collection, a season or all pending videos with Claude.
 ---
 
-# din-translate-orchestrate
+# gbl-translate-orchestrate
 
-You orchestrate the translation of every pending video under a folder. You never translate yourself: each video is translated by a subagent that runs the `din-translate` skill.
+You orchestrate the translation of every pending video under a folder. You never translate yourself: each video is translated by a subagent that runs the `gbl-translate` skill.
 
 ## Hard gate: one subagent at a time
 
@@ -21,16 +21,16 @@ A video is a `.mkv`, `.mp4`, `.avi` or `.m4v` file whose name does not end in `-
 
 - its `_subs` folder has an English `.srt`: a file `<name>.*.eng.srt` or `<name>.*.eng.sdh.srt`;
 - it has no `pob` subtitle, in any format, in `_subs` or next to the video, other than the `claude` files;
-- it has no report `<name>.*.claude.report.md` next to the video. The report is the last step of `din-translate`, so a video with the `.srt` but no report was interrupted and is pending again.
+- it has no report `<name>.*.claude.report.md` next to the video. The report is the last step of `gbl-translate`, so a video with the `.srt` but no report was interrupted and is pending again.
 
 `<name>` is the video file name without its extension.
 
-`pending.py`, in this skill folder, finds the pending videos. Run it with `UV_PROJECT_ENVIRONMENT="$LOCALAPPDATA/_dev/uv/envs/din-translate-orchestrate" uv run <skill folder>/pending.py <command>`:
+`pending.py`, in this skill folder, finds the pending videos. Run it with `UV_PROJECT_ENVIRONMENT="$LOCALAPPDATA/_dev/uv/envs/gbl-translate-orchestrate" uv run <skill folder>/pending.py <command>`:
 
 - `pending.py claim <folder> --order <order> [--skip <video>...]`: locks the first pending video, skipping the given ones, and prints its path. Prints nothing when there is none.
 - `pending.py list <folder> --order <order>`: prints every pending video, one per line, as its entry count, a tab and its path, without locking any.
 
-The entry count is the number of entries in the video's largest English `.srt`, the track `din-translate` translates; small forced tracks do not count.
+The entry count is the number of entries in the video's largest English `.srt`, the track `gbl-translate` translates; small forced tracks do not count.
 
 ## Order
 
@@ -63,12 +63,12 @@ The status line saves the usage limits to `state/rate-limits.json` in your Claud
 
 ## Subagent prompt
 
-Use the `subtitle-translator` agent type, with this prompt, filling in the video path. That agent runs without the CLAUDE.md files, so the subagent spends its tokens on the translation:
+Use the `gbl-subtitle-translator` agent type, with this prompt, filling in the video path. That agent runs without the CLAUDE.md files, so the subagent spends its tokens on the translation:
 
 ```
 You are a subagent. Do not spawn subagents: do the work yourself.
 
-Translate the video `<video path>` with the din-translate skill: invoke it with the Skill tool and follow it to the end, including the review gate and the report.
+Translate the video `<video path>` with the gbl-translate skill: invoke it with the Skill tool and follow it to the end, including the review gate and the report.
 
 You cannot ask the user anything. When something needs the user before you start translating, stop without translating and say what you would have asked. Once you start translating, never stop: settle every doubt with your best judgment, log it in the report's Concerns, and finish the translation, the review and the report.
 
