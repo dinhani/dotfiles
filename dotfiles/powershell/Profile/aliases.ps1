@@ -3,7 +3,7 @@ Set-Alias a            Show-Alias            # Lists aliases.
 Set-Alias c            Clear                 # Clears the screen.
 Set-Alias watch        Watch-Command         # Reruns a command every 2 seconds in place.
 
-Set-Alias llm          Select-Basalt         # Picks basalt model, reasoning effort, context and watch, then starts basalt.
+Set-Alias llm          Select-Basalt         # Picks basalt model, reasoning effort, context, slots and watch, then starts basalt.
 Set-Alias tks          Measure-LlmRequest    # Shows one timing line per llama-server or basalt request.
 Set-Alias basalt-stats Show-BasaltMemory     # Shows basalt expert placement in VRAM, RAM and SSD.
 Set-Alias ockill       Remove-OpencodeSession # Deletes every opencode session of every project.

@@ -9,6 +9,7 @@ $BasaltOptions = [ordered]@{
     Model     = @($BasaltModels.Keys)
     Reasoning = { param ($settings) @($BasaltModels[$settings.Model].Reasoning.Keys) }
     Context   = @("32k", "64k", "128k", "192k", "256k", "384k", "512k", "768k", "1M")
+    Slots     = @("1", "2", "3", "4")
     Vision    = @("off", "on")
     Watch     = @("off", "on")
 }
@@ -70,7 +71,7 @@ function Select-Basalt {
 }
 
 function Get-BasaltSettings {
-    $settings = [PSCustomObject]@{ Model = @($BasaltModels.Keys)[0]; Reasoning = $null; Context = "256k"; Vision = "off"; Watch = "off" }
+    $settings = [PSCustomObject]@{ Model = @($BasaltModels.Keys)[0]; Reasoning = $null; Context = "256k"; Slots = "1"; Vision = "off"; Watch = "off" }
     $saved = if (Test-Path $BasaltSettingsFile) { Get-Content $BasaltSettingsFile -Raw | ConvertFrom-Json }
     foreach ($field in $BasaltOptions.Keys) {
         if ($saved.$field -in (Get-BasaltOption -Settings $settings -Field $field)) { $settings.$field = $saved.$field }
@@ -104,7 +105,7 @@ function Get-BasaltArguments {
     $effort = $model.Reasoning[$Settings.Reasoning]
     $reasoning = @(if ($effort) { "--reasoning-effort", $effort })
     $vision = @(if ($Settings.Vision -eq "on") { "--vision", "dynamic" })
-    @("serve", $model.Path, "--port", "9931", "--max-running", "1", "--max-context", "$maxContext", "--vram-reserve-mib", "256", "--ram-reserve-mib", "3072", "--conversation-cache-mib", "2048", "--force-call-on-reopen") + $model.Arguments + $vision + $reasoning
+    @("serve", $model.Path, "--port", "9931", "--max-running", $Settings.Slots, "--max-context", "$maxContext", "--vram-reserve-mib", "256", "--ram-reserve-mib", "3072", "--conversation-cache-mib", "2048", "--force-call-on-reopen") + $model.Arguments + $vision + $reasoning
 }
 
 function Start-Basalt {
