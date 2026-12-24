@@ -1,0 +1,13 @@
+.startup_text version
+
+-- Scrollable output (mouse wheel, arrow keys, / smart-case search, q to quit)
+-- -F/-X auto-exit when output fits on one screen, so small results print inline
+.pager on
+.pager "less -SRFXi --mouse"
+
+-- Show up to 500 rows before truncating (default is 40, which cuts off wide DESCRIBE/SUMMARIZE)
+.maxrows 500
+
+-- Readable large numbers in column footers & faster progress bar
+.large_number_rendering footer
+SET progress_bar_time = 500;

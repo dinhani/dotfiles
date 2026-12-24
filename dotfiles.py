@@ -466,6 +466,17 @@ def restore_claude_code(app: str, dir: Dir):
         log_error("Failed to write Cursor rule", e)
 
 # ------------------------------------------------------------------------------
+# App - DuckDB
+# ------------------------------------------------------------------------------
+@operation(Op.BACKUP, "DuckDB", "duckdb")
+def backup_duckdb(app: str, dir: Dir):
+    HOME / ".duckdbrc" >> dir / ".duckdbrc"
+
+@operation(Op.RESTORE, "DuckDB", "duckdb")
+def restore_duckdb(app: str, dir: Dir):
+    dir / ".duckdbrc" >> HOME / ".duckdbrc"
+
+# ------------------------------------------------------------------------------
 # App - Ghostty
 # ------------------------------------------------------------------------------
 @operation(Op.BACKUP, "Ghostty", "ghostty")
@@ -756,7 +767,7 @@ def restore_windows_terminal(app: str, dir: Dir):
 # ------------------------------------------------------------------------------
 CATEGORIES: dict[str, tuple[str, ...]] = {
     "AI":       ("Claude Code", "OpenCode"),
-    "Terminal": ("Ghostty", "PowerShell", "Starship", "Warp", "Windows Terminal"),
+    "Terminal": ("DuckDB", "Ghostty", "PowerShell", "Starship", "Warp", "Windows Terminal"),
     "Editor":   ("Helix", "JetBrains", "RStudio", "VIM", "VSCode / Cursor"),
     "Notes":    ("Notable",),
 }
