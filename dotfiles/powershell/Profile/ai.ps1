@@ -1,8 +1,8 @@
 ﻿$BasaltQwenReasoning = [ordered]@{ none = "none"; low = "low"; high = "high"; xhigh = "xhigh" }
 $BasaltGemmaReasoning = [ordered]@{ off = "none"; on = $null }
 $BasaltModels = [ordered]@{
-    "Qwen4-35B-A3B-NVFP4"   = [PSCustomObject]@{ Path = "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt"; Arguments = @("--kv", "int8", "--presence-penalty", "1.5"); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
-    "Qwen4-35B-A3B-STQ"     = [PSCustomObject]@{ Path = "D:/AI/florian862-art/Qwen4-35B-A3B-STQ-Basalt/Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt"; Arguments = @("--kv", "int8", "--presence-penalty", "1.5"); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
+    "Qwen4-35B-A3B-NVFP4"   = [PSCustomObject]@{ Path = "D:/AI/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt"; Arguments = @("--kv", "nvfp4", "--presence-penalty", "1.5", "--expert-profile-save", (Join-Path $env:LOCALAPPDATA "basalt-Qwen4-35B-A3B-NVFP4.prof")); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
+    "Qwen4-35B-A3B-STQ"     = [PSCustomObject]@{ Path = "D:/AI/florian862-art/Qwen4-35B-A3B-STQ-Basalt/Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt"; Arguments = @("--kv", "nvfp4", "--presence-penalty", "1.5", "--expert-profile-save", (Join-Path $env:LOCALAPPDATA "basalt-Qwen4-35B-A3B-STQ.prof")); Reasoning = $BasaltQwenReasoning; ReasoningDefault = "low" }
     "Gemma-4-26B-A4B-NVFP4" = [PSCustomObject]@{ Path = "D:/AI/jesdga/Gemma-4-Basalt/Gemma-4-26B-A4B-it-NVFP4-F8.basalt"; Arguments = @("--kv", "fp8"); Reasoning = $BasaltGemmaReasoning; ReasoningDefault = "on" }
 }
 $BasaltOptions = [ordered]@{
@@ -104,10 +104,12 @@ function Get-BasaltArguments {
     $effort = $model.Reasoning[$Settings.Reasoning]
     $reasoning = @(if ($effort) { "--reasoning-effort", $effort })
     $vision = @(if ($Settings.Vision -eq "on") { "--vision", "dynamic" })
-    @("serve", $model.Path, "--port", "9931", "--max-running", "1", "--max-context", "$maxContext", "--vram-reserve-mib", "256", "--ram-reserve-mib", "4096", "--force-call-on-reopen") + $model.Arguments + $vision + $reasoning
+    @("serve", $model.Path, "--port", "9931", "--max-running", "1", "--max-context", "$maxContext", "--vram-reserve-mib", "256", "--ram-reserve-mib", "3072", "--conversation-cache-mib", "2048", "--force-call-on-reopen") + $model.Arguments + $vision + $reasoning
 }
 
 function Start-Basalt {
+    uv sync --project (Join-Path $env:SCOOP "apps/basalt/current") --frozen --quiet
+
     $arguments = Get-BasaltArguments -Settings (Get-BasaltSettings)
     & basalt @arguments @args
 }

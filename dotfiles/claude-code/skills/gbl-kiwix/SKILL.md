@@ -1,6 +1,6 @@
 ---
 name: gbl-kiwix
-description: Look up facts offline in local Kiwix archives of Wikipedia (English, Simple English, Portuguese, Japanese, Chinese, Korean, Russian, German, French), Wiktionary (English, Portuguese), Wikiquote (English, Portuguese), All The Tropes (fan-written trope wiki), Before I Play (community tips for someone about to play a video game for the first time) and Gaming Stack Exchange (community questions and answers about video games). Use when you need a reliable source for a fact and have no internet access, or when asked to check something on the offline Wikipedia or Kiwix.
+description: Look up facts offline in local Kiwix archives of Wikipedia (English, Simple English, Portuguese, Japanese, Chinese, Korean, Russian, German, French, Spanish, Italian, Dutch), Wiktionary (English, Portuguese), Wikiquote (English, Portuguese), All The Tropes (fan-written trope wiki), Before I Play (community tips for someone about to play a video game for the first time) and Gaming Stack Exchange (community questions and answers about video games). Use when you need a reliable source for a fact and have no internet access, or when asked to check something on the offline Wikipedia or Kiwix.
 ---
 
 # gbl-kiwix
@@ -24,6 +24,9 @@ Without `--archive`, it searches English Wikipedia. Pass `--archive` for the oth
 - `wikipedia_ru_all_nopic`: Russian Wikipedia.
 - `wikipedia_de_all_nopic`: German Wikipedia.
 - `wikipedia_fr_all_nopic`: French Wikipedia.
+- `wikipedia_es_all_nopic`: Spanish Wikipedia.
+- `wikipedia_it_all_nopic`: Italian Wikipedia.
+- `wikipedia_nl_all_nopic`: Dutch Wikipedia.
 - `wiktionary_en_all_nopic`: English Wiktionary.
 - `wiktionary_pt_all_nopic`: Portuguese Wiktionary.
 - `wikiquote_en_all_nopic`: English Wikiquote, notable quotes.

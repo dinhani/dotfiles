@@ -13,6 +13,8 @@ Set-Alias gpu-clean    Stop-GpuApp           # Kills apps holding VRAM.
 Set-Alias gpu-restore  Start-GpuApp          # Restarts apps killed by gpu-clean.
 Set-Alias mem          Show-MemUsage         # Shows RAM usage.
 Set-Alias mem-clean    Stop-MemApp          # Kills apps holding RAM.
+Set-Alias cpu          Show-CpuUsage         # Shows CPU usage.
+Set-Alias disk         Show-DiskUsage        # Shows disk activity.
 Set-Alias ai-mode      Start-AiMode          # Runs mem-clean, starts MSI Afterburner, opens consoles, runs gpu-clean.
 Set-Alias consoles     Start-Conhost         # Opens 4 light conhost windows with pwsh.
 
@@ -27,6 +29,8 @@ Set-Alias media        Get-MediaInfo         # Lists video, audio and subtitle i
 Set-Alias monitor      Set-Monitor           # Turns the left, right or top monitor on or off.
 
 Set-Alias chrome-debug Start-ChromeDebug     # Starts Chrome with CDP remote debugging enabled.
+
+Set-Alias nfs-mount    Mount-Nfs             # Mounts the NAS NFS share to N:.
 
 # Lists the aliases in this file, grouped by the script that defines their command.
 function Show-Alias {

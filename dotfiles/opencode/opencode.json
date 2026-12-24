@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "basalt/Qwen4-35B-A3B",
+  "model": "basalt/Qwen4-35B-A3B-STQ-3.000bpw-16GB",
   "provider": {
     "basalt": {
       "npm": "@ai-sdk/openai-compatible",
@@ -9,10 +9,10 @@
         "baseURL": "http://127.0.0.1:9931/v1"
       },
       "models": {
-        "Qwen4-35B-A3B": {
-          "name": "Qwen4-35B-A3B",
+        "Qwen4-35B-A3B-STQ-3.000bpw-16GB": {
+          "name": "Qwen4-35B-A3B-STQ-3.000bpw-16GB",
           "limit": {
-            "context": 524288
+            "context": 65536
           },
           "tool_call": true,
           "modalities": {
