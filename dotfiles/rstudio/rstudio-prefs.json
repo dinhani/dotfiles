@@ -1,0 +1,12 @@
+{
+    "jobs_tab_visibility": "shown",
+    "save_workspace": "never",
+    "load_workspace": false,
+    "initial_working_directory": "~",
+    "always_save_history": false,
+    "pdf_previewer": "none",
+    "windows_terminal_shell": "win-git-bash",
+    "show_terminal_tab": false,
+    "data_viewer_show_summary": false,
+    "data_viewer_show_filters": true
+}

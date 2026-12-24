@@ -645,6 +645,7 @@ def backup_rstudio(app: str, dir: Dir):
     match SYSTEM:
         case OS.WIN:
             WIN_ROAMING / "RStudio/config.json" >> dir / "config.json"
+            WIN_HOME / ".config/rstudio/rstudio-prefs.json" >> dir / "rstudio-prefs.json"
             Dir(WIN_HOME / ".config/rstudio/keybindings") >> dir / "keybindings"
         case OS.LINUX | OS.MAC:
             UNIX_HOME / ".config/rstudio/rstudio-prefs.json" >> dir / "rstudio-prefs.json"
@@ -655,6 +656,7 @@ def restore_rstudio(app: str, dir: Dir):
     match SYSTEM:
         case OS.WIN:
             dir / "config.json" >> WIN_ROAMING / "RStudio/config.json"
+            dir / "rstudio-prefs.json" >> WIN_HOME / ".config/rstudio/rstudio-prefs.json"
             Dir(dir / "keybindings") >> WIN_HOME / ".config/rstudio/keybindings"
         case OS.LINUX | OS.MAC:
             dir / "rstudio-prefs.json" >> UNIX_HOME / ".config/rstudio/rstudio-prefs.json"
