@@ -168,7 +168,6 @@
                 "name": "PS7",
                 "padding": "16",
                 "startingDirectory": "%USERPROFILE%",
-                "suppressApplicationTitle": true,
                 "tabTitle": "PS7"
             }
         ]
